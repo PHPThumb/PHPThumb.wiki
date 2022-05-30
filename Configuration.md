@@ -1,10 +1,10 @@
 Since simplicity has been the main goal of this library, there's not a lot of configuration you need to do.  However, there are a few configuration options for you to consider.
 
-##PHP Configuration
+## PHP Configuration
 
 To use the library, you don't really need to modify your PHP setup in any way.  However, working with images is a pretty memory and CPU-intensive operation.  If you plan on working with large images (say anything taken in high quality on a recent digital camera), you'll very likely need to increase PHP's memory limit in your php.ini file.  I can't say what you should use, but I always try and set mine to at least half the available RAM on my server (within reason of course).  Usually 128-256 MB works pretty well for large images.  While this may seem like a lot of memory, keep in mind that it will only be in use while resizing the images, and is freed back up when manipulations complete.
 
-##PHP Thumb Configuration
+## PHP Thumb Configuration
 
 The only place you'll need to tweak config options is in the "ThumbLib.inc.php" file.  For now, there's only two things you can really configure, and only one you should mess with if you're not sure what you're doing.  If you take a look at the ThumbLib.inc.php file, you'll see a couple of static members on the PhpThumbFactory object.  These are what you can tweak to your needs.  Let's take a look at the one you'll likely change depending on your needs:
 
