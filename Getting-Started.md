@@ -1,6 +1,6 @@
 Assuming you've already [[installed|Installation]] and [[configured|Configuration]] the library the way you want, you're ready to start working with the library.  This page covers the basics of instantiating PHP Thumb objects and working with plugins.  We'll get into the actual thumbnailing goodness in the [[basic usage|Basic Usage]] section.
 
-##Include The Library
+## Include The Library
 
 First thing we'll need to do to get up and running (obviously) is include the library.  This has been simplified by only requiring you to include the thumb lib file in your code:
 
@@ -14,11 +14,11 @@ require_once 'path/to/ThumbLib.inc.php';
 
 That's it... piece 'o cake.
 
-##Using Plugins
+## Using Plugins
 
 There's really not much to do as far as working with plugins goes.  You simply need to drop them into the "thumb_plugins" folder.  When you create new PHP Thumb objects, the plugins will automatically get included.  The only thing you need to do is make sure they're compatible with whatever implementation of the library you're using (GD or iMagick).  As far as the individual plugins' functionality goes, you'll need to refer to their docs for help.
 
-##Working with PHP Thumb Objects
+## Working with PHP Thumb Objects
 
 A lot of work has been put into making working with PHP Thumb objects as simple as possible.  All objects are created by the PhpThumbFactory, and more often than not, you'll only need to pass the full path to the image you wish to manipulate to it.  You can also pass an options array (discussed later) optionally if you wish to change certain behaviors.  Another major upgrade to the library (if you've used prior versions) is that most errors are thrown as exceptions, making (hopefully) it easier to write error handling around the library in your own app.
 
@@ -55,7 +55,7 @@ catch (Exception $e)
 
 That's it, you're ready to get manipulating!  Head on over to the [[basic usage|Basic Usage]] page if you want to start getting your hands dirty, or read on for a bit of information about options.
 
-##Options
+## Options
 
 The options array allows you to customize the behavior of the library a bit.  Some of these options are implementation-specific, and are noted as such.  So, let's first go over what options are available to us:
 
