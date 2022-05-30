@@ -17,7 +17,7 @@ Here's what all that means:
 
 And, here's the code that generated the above (taken from the examples folder in the release):
 
-```
+```php
 <?php
 
 require_once '../ThumbLib.inc.php';
