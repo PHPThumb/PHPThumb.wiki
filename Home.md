@@ -4,7 +4,7 @@ This wiki is intended to provide end-user documentation for the PHP Thumb librar
 
 ## Documentation
 
-I'd like to think that I've covered most everything, but if you find the documentation unclear or lacking in any way, feel free to open a ticket with your suggestions, comments, or questions.  Please limit questions ONLY to the documentation... if you need support, visit the "forums":http://phpthumb.gxdlabs.com/forums
+I'd like to think that I've covered most everything, but if you find the documentation unclear or lacking in any way, feel free to open a ticket with your suggestions, comments, or questions.  Please limit questions ONLY to the documentation... if you need support, visit the "[forums](https://github.com/PHPThumb/PHPThumb/discussions)".
 
 * [[Installation]]
 * [[Configuration]]
@@ -21,8 +21,6 @@ Here's documentation for all official plugins as well as developing your own.  A
 * [[Plugin Development]]
 
 ## Developers
-
-Developer documentation is available at: "http://phpthumb.gxdlabs.com/apidocs":http://phpthumb.gxdlabs.com/apidocs
 
 If you'd like to contribute, fork this project and submit any changes you've got... I am also open to adding contributors, reach out to me if you're interested :)
 
