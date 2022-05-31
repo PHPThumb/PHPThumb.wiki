@@ -1,6 +1,6 @@
 Installing PHP Thumb is pretty darn simple.  Simply download it here:
 
-http://phpthumb.gxdlabs.com/download.php 
+https://github.com/PHPThumb/PHPThumb/releases
 
 And extract it into a directory in your app.  It doesn't really matter whether you put it in its own folder, or in an existing one, but make sure you maintain the directory structure for everything to function properly.
 	 	
