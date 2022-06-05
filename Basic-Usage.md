@@ -23,8 +23,7 @@ To begin, let's assume we want to create a thumbnail from the above image that i
 ```php
 <?php
 
-require_once 'path/to/PHPThumb.php';
-require_once 'path/to/GD.php';
+require_once '../vendor/autoload.php';
 
 try
 {
@@ -52,8 +51,7 @@ We can also resize by a certain percentage.  Let's take a look at what happens w
 ```php
 <?php
 
-require_once 'path/to/PHPThumb.php';
-require_once 'path/to/GD.php';
+require_once '../vendor/autoload.php';
 
 try
 {
@@ -80,8 +78,7 @@ Let's take a look at one more way to resize.  Most of the time, you'll want your
 ```php
 <?php
 
-require_once 'path/to/PHPThumb.php';
-require_once 'path/to/GD.php';
+require_once '../vendor/autoload.php';
 
 try
 {
@@ -112,8 +109,7 @@ First, a crop from center:
 ```php
 <?php
 
-require_once 'path/to/PHPThumb.php';
-require_once 'path/to/GD.php';
+require_once '../vendor/autoload.php';
 
 try
 {
@@ -138,8 +134,7 @@ We can also quickly create square crops by providing only one parameter to the f
 ```php
 <?php
 
-require_once 'path/to/PHPThumb.php';
-require_once 'path/to/GD.php';
+require_once '../vendor/autoload.php';
 
 try
 {
@@ -166,8 +161,7 @@ You can also perform a regular ol' crop.  Simply give the function your starting
 ```php
 <?php
 
-require_once 'path/to/PHPThumb.php';
-require_once 'path/to/GD.php';
+require_once '../vendor/autoload.php';
 
 try
 {
@@ -200,8 +194,7 @@ The easiest way to rotate an image is either 90 degrees clockwise or counter-clo
 ```php
 <?php
 
-require_once 'path/to/PHPThumb.php';
-require_once 'path/to/GD.php';
+require_once '../vendor/autoload.php';
 
 try
 {
@@ -231,8 +224,7 @@ You can also rotate by an arbitrary amount of degrees.  Here's a quick sample:
 ```php
 <?php
 
-require_once 'path/to/PHPThumb.php';
-require_once 'path/to/GD.php';
+require_once '../vendor/autoload.php';
 
 try
 {
@@ -259,8 +251,7 @@ Saving images is pretty easy.  You need only pass the full path to where you wis
 ```php
 <?php
 
-require_once 'path/to/PHPThumb.php';
-require_once 'path/to/GD.php';
+require_once '../vendor/autoload.php';
 
 try
 {
@@ -284,8 +275,7 @@ You can also change the file format of the original image when you save.  Simply
 ```php
 <?php
 
-require_once 'path/to/PHPThumb.php';
-require_once 'path/to/GD.php';
+require_once '../vendor/autoload.php';
 
 try
 {
@@ -317,8 +307,7 @@ Showing images, at this point, should appear to be pretty easy.  But remember, t
 ```php
 <?php
 
-require_once 'path/to/PHPThumb.php';
-require_once 'path/to/GD.php';
+require_once '../vendor/autoload.php';
 
 $fileName = (isset($_GET['file'])) ? urldecode($_GET['file']) : null;
 
@@ -357,8 +346,7 @@ One last bit of functionality that we should take a look at is the ability to ch
 ```php
 <?php
 
-require_once 'path/to/PHPThumb.php';
-require_once 'path/to/GD.php';
+require_once '../vendor/autoload.php';
 
 try
 {
@@ -380,8 +368,7 @@ But, we can clean that up a bit and chain these functions together:
 ```php
 <?php
 
-require_once 'path/to/PHPThumb.php';
-require_once 'path/to/GD.php';
+require_once '../vendor/autoload.php';
 
 try
 {
