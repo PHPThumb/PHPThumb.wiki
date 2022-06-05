@@ -28,7 +28,7 @@ require_once 'path/to/GD.php';
 
 try
 {
-     $thumb = PhpThumbFactory::create('/path/to/image.jpg');
+     $thumb = new PHPThumb\GD('/path/to/image.jpg');
 }
 catch (Exception $e)
 {
@@ -57,7 +57,7 @@ require_once 'path/to/GD.php';
 
 try
 {
-     $thumb = PhpThumbFactory::create('/path/to/image.jpg');
+     $thumb = new PHPThumb\GD('/path/to/image.jpg');
 }
 catch (Exception $e)
 {
@@ -85,7 +85,7 @@ require_once 'path/to/GD.php';
 
 try
 {
-     $thumb = PhpThumbFactory::create('/path/to/image.jpg');
+     $thumb = new PHPThumb\GD('/path/to/image.jpg');
 }
 catch (Exception $e)
 {
@@ -117,7 +117,7 @@ require_once 'path/to/GD.php';
 
 try
 {
-     $thumb = PhpThumbFactory::create('/path/to/image.jpg');
+     $thumb = new PHPThumb\GD('/path/to/image.jpg');
 }
 catch (Exception $e)
 {
@@ -143,7 +143,7 @@ require_once 'path/to/GD.php';
 
 try
 {
-     $thumb = PhpThumbFactory::create('/path/to/image.jpg');
+     $thumb = new PHPThumb\GD('/path/to/image.jpg');
 }
 catch (Exception $e)
 {
@@ -171,7 +171,7 @@ require_once 'path/to/GD.php';
 
 try
 {
-     $thumb = PhpThumbFactory::create('/path/to/image.jpg');
+     $thumb = new PHPThumb\GD('/path/to/image.jpg');
 }
 catch (Exception $e)
 {
@@ -205,7 +205,7 @@ require_once 'path/to/GD.php';
 
 try
 {
-     $thumb = PhpThumbFactory::create('/path/to/image.jpg');
+     $thumb = new PHPThumb\GD('/path/to/image.jpg');
 }
 catch (Exception $e)
 {
@@ -236,7 +236,7 @@ require_once 'path/to/GD.php';
 
 try
 {
-     $thumb = PhpThumbFactory::create('/path/to/image.jpg');
+     $thumb = new PHPThumb\GD('/path/to/image.jpg');
 }
 catch (Exception $e)
 {
@@ -264,7 +264,7 @@ require_once 'path/to/GD.php';
 
 try
 {
-     $thumb = PhpThumbFactory::create('/path/to/image.jpg');
+     $thumb = new PHPThumb\GD('/path/to/image.jpg');
 }
 catch (Exception $e)
 {
@@ -289,7 +289,7 @@ require_once 'path/to/GD.php';
 
 try
 {
-     $thumb = PhpThumbFactory::create('/path/to/image.jpg');
+     $thumb = new PHPThumb\GD('/path/to/image.jpg');
 }
 catch (Exception $e)
 {
@@ -329,7 +329,7 @@ if ($fileName ###null || !file_exists($fileName))
 
 try
 {
-     $thumb = PhpThumbFactory::create($fileName);
+     $thumb = new PHPThumb\GD($fileName);
 }
 catch (Exception $e)
 {
@@ -362,7 +362,7 @@ require_once 'path/to/GD.php';
 
 try
 {
-     $thumb = PhpThumbFactory::create('/path/to/image.jpg');
+     $thumb = new PHPThumb\GD('/path/to/image.jpg');
 }
 catch (Exception $e)
 {
@@ -385,7 +385,7 @@ require_once 'path/to/GD.php';
 
 try
 {
-     $thumb = PhpThumbFactory::create('/path/to/image.jpg');
+     $thumb = new PHPThumb\GD('/path/to/image.jpg');
 }
 catch (Exception $e)
 {
