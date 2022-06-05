@@ -11,6 +11,15 @@ require_once '../vendor/autoload.php';
 
 ?>
 ```
+without autoload
+```php
+<?php
+
+require_once 'path/to/PHPThumb.php';
+require_once 'path/to/GD.php';
+
+?>
+```
 
 That's it... piece 'o cake.
 
