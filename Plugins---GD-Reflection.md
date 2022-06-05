@@ -20,9 +20,9 @@ And, here's the code that generated the above (taken from the examples folder in
 ```php
 <?php
 
-require_once '../ThumbLib.inc.php';
+require_once '../vendor/autoload.php';
 
-$thumb = PhpThumbFactory::create('test.jpg');
+$thumb = new PHPThumb\GD('test.jpg');
 $thumb->adaptiveResize(250, 250)->createReflection(40, 40, 80, true, '#a4a4a4');
 $thumb->show();
 
