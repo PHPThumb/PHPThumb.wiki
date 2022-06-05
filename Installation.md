@@ -16,10 +16,11 @@ and you want to install the PHP Thumb library in your lib directory.  Simply dro
 	 		 	
     pre. /app	 	
          /lib	 	
-              /thumb_plugins	 	
-              GdThumb.inc.php	 	
-              ThumbBase.inc.php	 	
-              ThumbLib.inc.php	 	
+              /Plugins
+                  Reflection.php
+              GD.php
+              PHPThumb.php
+              PluginInterface.php
               ...	 	
          /core	 	
          ...	 	
