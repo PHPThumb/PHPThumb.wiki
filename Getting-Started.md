@@ -7,7 +7,7 @@ First thing we'll need to do to get up and running (obviously) is include the li
 ```php
 <?php
 
-require_once 'path/to/ThumbLib.inc.php';
+require_once '../vendor/autoload.php';
 
 ?>
 ```
@@ -27,9 +27,9 @@ So, let's take a look at how we can get a PHP Thumb object created:
 ```php
 <?php
 
-require_once 'path/to/ThumbLib.inc.php';
+require_once '../vendor/autoload.php';
 
-$thumb = PhpThumbFactory::create('/path/to/image.jpg');
+$thumb = new PHPThumb\GD('/path/to/image.jpg');
 
 ?>
 ```
@@ -39,11 +39,11 @@ This will run a few basic checks to make sure the file exists and is readable.  
 ```php
 <?php
 
-require_once 'path/to/ThumbLib.inc.php';
+require_once '../vendor/autoload.php';
 
 try
 {
-     $thumb = PhpThumbFactory::create('/path/to/image.jpg');
+     $thumb = new PHPThumb\GD('/path/to/image.jpg');
 }
 catch (Exception $e)
 {
@@ -115,13 +115,13 @@ Overriding any of these values is easy.  You simply need to pass an associative 
 ```php
 <?php
 
-require_once 'path/to/ThumbLib.inc.php';
+require_once '../vendor/autoload.php';
 
 $options = array('resizeUp' => true, 'jpegQuality' => 80);
 
 try
 {
-     $thumb = PhpThumbFactory::create('/path/to/image.jpg', $options);
+     $thumb = new PHPThumb\GD('/path/to/image.jpg', $options);
 }
 catch (Exception $e)
 {
