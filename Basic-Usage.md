@@ -2,7 +2,7 @@ A quick note before we get started.  The image used in these examples is not min
 
 Here's the original image all these examples will be using:
 
-![](http://phpthumb.gxdlabs.com/images/test.jpg)
+![](https://github.com/PHPThumb/PHPThumb/blob/master/examples/test.jpg)
 
 ## Showing vs Saving
 
@@ -293,9 +293,10 @@ $thumb->save('/path/to/new_image.png', 'png');
 ```
 
 Valid formats are:
-* png
-* jpg
 * gif
+* jpg
+* png
+* webp
 
 *Note: If you go from an alpha to non-alpha image (i.e. PNG => JPG), you may see weird black matting.  This is a known issue and will be addressed in future releases*
 
