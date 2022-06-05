@@ -23,7 +23,8 @@ To begin, let's assume we want to create a thumbnail from the above image that i
 ```php
 <?php
 
-require_once 'path/to/ThumbLib.inc.php';
+require_once 'path/to/PHPThumb.php';
+require_once 'path/to/GD.php';
 
 try
 {
@@ -40,7 +41,7 @@ $thumb->show();
 
 Which outputs the following image:
 
-![](http://phpthumb.gxdlabs.com/images/test-100x100.jpg)
+![](https://github.com/PHPThumb/PHPThumb/blob/master/examples/images/test-100x100.jpg)
 
 You should note that the actual image dimensions are 100x75 px.  This is because the resize function works off a best-fit algorithm.  Basically, it will make sure the width is no greater than the provided width and the same for the height.
 
@@ -51,7 +52,8 @@ We can also resize by a certain percentage.  Let's take a look at what happens w
 ```php
 <?php
 
-require_once 'path/to/ThumbLib.inc.php';
+require_once 'path/to/PHPThumb.php';
+require_once 'path/to/GD.php';
 
 try
 {
@@ -68,7 +70,7 @@ $thumb->show();
 
 Which yields:
 
-![](http://phpthumb.gxdlabs.com/images/test-50-percent.jpg)
+![](https://github.com/PHPThumb/PHPThumb/blob/master/examples/images/test-50-percent.jpg)
 
 
 ### Adaptive Resizing
@@ -78,7 +80,8 @@ Let's take a look at one more way to resize.  Most of the time, you'll want your
 ```php
 <?php
 
-require_once 'path/to/ThumbLib.inc.php';
+require_once 'path/to/PHPThumb.php';
+require_once 'path/to/GD.php';
 
 try
 {
@@ -96,7 +99,7 @@ $thumb->show();
 
 Which gives us the following:
 
-![](http://phpthumb.gxdlabs.com/images/test-175x175-adaptive.jpg)
+![](https://github.com/PHPThumb/PHPThumb/blob/master/examples/images/test-175x175-adaptive.jpg)
 
 ## Cropping
 
@@ -109,7 +112,8 @@ First, a crop from center:
 ```php
 <?php
 
-require_once 'path/to/ThumbLib.inc.php';
+require_once 'path/to/PHPThumb.php';
+require_once 'path/to/GD.php';
 
 try
 {
@@ -127,14 +131,15 @@ $thumb->show();
 
 Which will give us the following image:
 
-![](http://phpthumb.gxdlabs.com/images/test-cropfromcenter.jpg)
+![](https://github.com/PHPThumb/PHPThumb/blob/master/examples/images/test-cropfromcenter.jpg)
 
 We can also quickly create square crops by providing only one parameter to the function:
 
 ```php
 <?php
 
-require_once 'path/to/ThumbLib.inc.php';
+require_once 'path/to/PHPThumb.php';
+require_once 'path/to/GD.php';
 
 try
 {
@@ -152,7 +157,7 @@ $thumb->show();
 
 Which will give us the following image:
 
-![](http://phpthumb.gxdlabs.com/images/test-cropfromcenter-square.jpg)
+![](https://github.com/PHPThumb/PHPThumb/blob/master/examples/images/test-cropfromcenter-square.jpg)
 
 ### Vanilla Cropping
 
@@ -161,7 +166,8 @@ You can also perform a regular ol' crop.  Simply give the function your starting
 ```php
 <?php
 
-require_once 'path/to/ThumbLib.inc.php';
+require_once 'path/to/PHPThumb.php';
+require_once 'path/to/GD.php';
 
 try
 {
@@ -179,7 +185,7 @@ $thumb->show();
 
 The result:
 
-![](http://phpthumb.gxdlabs.com/images/test-crop.jpg)
+![](https://github.com/PHPThumb/PHPThumb/blob/master/examples/images/test-crop.jpg)
 
 An important thing to note about all crops.  If your width, height, or coordinates are outside the image dimensions, the class will try its best to adjust them to fit the actual dimensions of the image.
 
@@ -189,12 +195,13 @@ You can also rotate images.  Some versions of GD don't have image rotation enabl
 
 ### 90 Degree Rotations
 
-The easiest way to rotate an image is either 90 degress clockwise or counter-clockwise.
+The easiest way to rotate an image is either 90 degrees clockwise or counter-clockwise.
 
 ```php
 <?php
 
-require_once 'path/to/ThumbLib.inc.php';
+require_once 'path/to/PHPThumb.php';
+require_once 'path/to/GD.php';
 
 try
 {
@@ -214,7 +221,7 @@ $thumb->show();
 
 And, you guessed it, we get this:
 
-![](http://phpthumb.gxdlabs.com/images/test-rotate-cw.jpg)
+![](https://github.com/PHPThumb/PHPThumb/blob/master/examples/images/test-rotate-cw.jpg)
 
 
 ### Arbitrary Rotations
@@ -224,7 +231,8 @@ You can also rotate by an arbitrary amount of degrees.  Here's a quick sample:
 ```php
 <?php
 
-require_once 'path/to/ThumbLib.inc.php';
+require_once 'path/to/PHPThumb.php';
+require_once 'path/to/GD.php';
 
 try
 {
@@ -242,7 +250,7 @@ $thumb->show();
 
 Which gives us:
 
-![](http://phpthumb.gxdlabs.com/images/test-rotate-180.jpg)
+![](https://github.com/PHPThumb/PHPThumb/blob/master/examples/images/test-rotate-180.jpg)
 
 ## Saving Images
 
@@ -251,7 +259,8 @@ Saving images is pretty easy.  You need only pass the full path to where you wis
 ```php
 <?php
 
-require_once 'path/to/ThumbLib.inc.php';
+require_once 'path/to/PHPThumb.php';
+require_once 'path/to/GD.php';
 
 try
 {
@@ -275,7 +284,8 @@ You can also change the file format of the original image when you save.  Simply
 ```php
 <?php
 
-require_once 'path/to/ThumbLib.inc.php';
+require_once 'path/to/PHPThumb.php';
+require_once 'path/to/GD.php';
 
 try
 {
@@ -307,7 +317,8 @@ Showing images, at this point, should appear to be pretty easy.  But remember, t
 ```php
 <?php
 
-require_once 'path/to/ThumbLib.inc.php';
+require_once 'path/to/PHPThumb.php';
+require_once 'path/to/GD.php';
 
 $fileName = (isset($_GET['file'])) ? urldecode($_GET['file']) : null;
 
@@ -346,7 +357,8 @@ One last bit of functionality that we should take a look at is the ability to ch
 ```php
 <?php
 
-require_once 'path/to/ThumbLib.inc.php';
+require_once 'path/to/PHPThumb.php';
+require_once 'path/to/GD.php';
 
 try
 {
@@ -368,7 +380,8 @@ But, we can clean that up a bit and chain these functions together:
 ```php
 <?php
 
-require_once 'path/to/ThumbLib.inc.php';
+require_once 'path/to/PHPThumb.php';
+require_once 'path/to/GD.php';
 
 try
 {
