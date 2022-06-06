@@ -126,7 +126,7 @@ Overriding any of these values is easy.  You simply need to pass an associative 
 
 require_once '../vendor/autoload.php';
 
-$options = array('resizeUp' => true, 'jpegQuality' => 80);
+$options = ['resizeUp' => true, 'jpegQuality' => 80];
 
 try
 {
