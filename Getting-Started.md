@@ -9,7 +9,6 @@ First thing we'll need to do to get up and running (obviously) is include the li
 
 require_once '../vendor/autoload.php';
 
-?>
 ```
 without autoload
 ```php
@@ -18,7 +17,6 @@ without autoload
 require_once 'path/to/PHPThumb.php';
 require_once 'path/to/GD.php';
 
-?>
 ```
 
 That's it... piece 'o cake.
@@ -40,7 +38,6 @@ require_once '../vendor/autoload.php';
 
 $thumb = new PHPThumb\GD('/path/to/image.jpg');
 
-?>
 ```
 
 This will run a few basic checks to make sure the file exists and is readable.  If it isn't, an exception will be thrown.  It will also make sure that you have the GD or iMagick extension loaded, and throw an exception if it isn't as well.  So, let's make the above code a little more robust to handle this situation:
@@ -59,7 +56,6 @@ catch (Exception $e)
      // handle error here however you'd like
 }
 
-?>
 ```
 
 That's it, you're ready to get manipulating!  Head on over to the [[basic usage|Basic Usage]] page if you want to start getting your hands dirty, or read on for a bit of information about options.
@@ -137,7 +133,6 @@ catch (Exception $e)
      // handle error here however you'd like
 }
 
-?>
 ```
 
 Note, you'll need to pass the options array to the create method EVERY TIME you call it.  Options are not persisted between instances of PHP Thumb objects.
