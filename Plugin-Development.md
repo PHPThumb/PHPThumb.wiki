@@ -101,6 +101,23 @@ class Reflection implements PluginInterface
 		$this->border		= $border;
 		$this->borderColor	= $borderColor;
 	}
+
+	/**
+	 * @param PHPThumb $phpthumb
+	 * @return PHPThumb
+	 */
+	public function execute(PHPThumb $phpthumb):PHPThumb
+	{
+		$this->currentDimensions	= $phpthumb->getCurrentDimensions();
+		$this->workingImage			= $phpthumb->getWorkingImage();
+		$this->newImage				= $phpthumb->getOldImage();
+		$this->options				= $phpthumb->getOptions();
+
+		$width						= $this->currentDimensions['width'];
+		$height						= $this->currentDimensions['height'];
+		$reflectionHeight			= intval($height * ($this->reflection / 100));
+		$newHeight					= $height + $reflectionHeight;
+		$reflectedPart				= $height * ($this->percent / 100);
 ```
 
 As you can see, it's just a matter of assigning the new values via the setters available on the parent instance.  I also return the parent instance to allow for proper function chaining.
