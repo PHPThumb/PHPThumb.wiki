@@ -78,8 +78,20 @@ The options array allows you to customize the behavior of the library a bit.  So
             <td>true / false</td>
         </tr>
         <tr>
+            <td>avifQuality</td>
+            <td>What quality to save aviv files with (how much compression to use, 100 being none)</td>
+            <td>100</td>
+            <td>1-100</td>
+        </tr>
+        <tr>
             <td>jpegQuality</td>
             <td>What quality to save jpeg files with (how much compression to use, 100 being none)</td>
+            <td>100</td>
+            <td>1-100</td>
+        </tr>
+        <tr>
+            <td>webpQuality</td>
+            <td>What quality to save webp files with (how much compression to use, 100 being none)</td>
             <td>100</td>
             <td>1-100</td>
         </tr>
