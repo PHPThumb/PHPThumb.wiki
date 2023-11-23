@@ -12,7 +12,7 @@ This page is meant to provide a quick reference to all the public functions avai
 * resizePercent ($percent)
 * rotateImage ($direction = 'CW')
 * rotateImageNDegrees ($degrees)
-* save ($fileName, $format = 'GIF|JPG|PNG')
+* save ($fileName, $format = 'AVIF|GIF|JPG|PNG|WEBP')
 * show ($rawData = false)
 
 ## Getters / Setters
