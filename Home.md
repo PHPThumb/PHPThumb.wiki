@@ -1,29 +1,29 @@
 # Welcome
 
-This wiki is intended to provide end-user documentation for the PHP Thumb library.  If you're interested in contributing or developing, there is a section for developers as well.
+This wiki is the end-user documentation for the **PHP Thumb** library — a lightweight, chainable image manipulation library for PHP 8.2+, built on top of the GD extension.
+
+If you find the documentation unclear or incomplete, please open an issue or start a thread in [Discussions](https://github.com/PHPThumb/PHPThumb/discussions).
 
 ## Documentation
 
-I'd like to think that I've covered most everything, but if you find the documentation unclear or lacking in any way, feel free to open a ticket with your suggestions, comments, or questions.  Please limit questions ONLY to the documentation... if you need support, visit the "[forums](https://github.com/PHPThumb/PHPThumb/discussions)".
-
 * [[Installation]]
-* [[Configuration]]
 * [[Getting Started]]
 * [[Basic Usage]]
+* [[Configuration]]
 * [[GD API]]
 
 ## Plugins
 
-Here's documentation for all official plugins as well as developing your own.  As with the above docs, please feel free to send any feedback you've got my way.
-
 * [[Plugins Home|Plugins]]
-* [[GD Reflection Plugin Docs|Plugins - GD Reflection]]
+* [[Plugins - GD Reflection|Plugins - GD Reflection]]
+* [[Plugins - Trim|Plugins - Trim]]
+* [[Plugins - Watermark|Plugins - Watermark]]
 * [[Plugin Development]]
 
 ## Developers
 
-If you'd like to contribute, fork this project and submit any changes you've got... I am also open to adding contributors, reach out to me if you're interested :)
+Want to contribute? Fork the repository and submit a pull request. Maintainers are also open to adding regular contributors — reach out via [Discussions](https://github.com/PHPThumb/PHPThumb/discussions).
 
 ## Release Notes
 
-Release Notes are maintained on the [[release notes|Release Notes]] page
+See the [[Release Notes]] page.
