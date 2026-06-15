@@ -4,20 +4,6 @@ A collection of common issues and their solutions when using PHPThumb. If your p
 
 ---
 
-## Table of Contents
-
-- [Garbled PNG/JPEG output](#garbled-pngjpeg-output)
-- [TypeError: must be of type PHPThumb\GdImage](#typeerror-must-be-of-type-phpthumbgdimage)
-- [Call to undefined function imagecreatefrom*](#call-to-undefined-function-imagecreatefrom)
-- [Image file is invalid/corrupted](#image-file-is-invalidcorrupted)
-- [Watermark doesn't appear](#watermark-doesnt-appear)
-- [Memory exhausted errors](#memory-exhausted-errors)
-- [Image rotation produces black borders](#image-rotation-produces-black-borders)
-- [show() outputs nothing in CLI](#show-outputs-nothing-in-cli)
-- [save() throws File is not writeable](#save-throws-file-is-not-writeable)
-
----
-
 ## Garbled PNG/JPEG output
 
 ### Symptoms
