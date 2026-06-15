@@ -1,36 +1,42 @@
-The GD Reflection plugin allows you to create those fancy Apple-style reflections for your images... granted it's not so much an Apple thing anymore as a general Web 2.0 thing, but it's fun anyway.  Here's a sample:
+# Plugins — GD Reflection
 
-!http://phpthumb.gxdlabs.com/images/reflection.jpg!
+The Reflection plugin generates a glossy, Apple-style reflection under the image.
 
 ## Usage
 
-Usage is pretty easy... you've got only one function call:
-
-`createReflection($percent, $reflection, $white, $border, $borderColor)`
-
-Here's what all that means:
-* $percent - What percentage of the image to create the reflection from
-* $reflection - What percentage of the image height should the reflection height be. i.e. If your image is 100 pixels high, and you set reflection to 40, the reflection would be 40 pixels high.
-* $white - How transparent (using white as the background) the reflection should be, as a percent
-* $border - Whether a border should be drawn around the original image (default is true)
-* $borderColor - The hex value of the color you would like your border to be (default is #a4a4a4) 
-
-And, here's the code that generated the above (taken from the examples folder in the release):
+Pass a configured `Reflection` instance to the constructor along with your image:
 
 ```php
 <?php
+require_once __DIR__ . '/vendor/autoload.php';
 
-require_once '../vendor/autoload.php';
+use PHPThumb\GD;
+use PHPThumb\Plugins\Reflection;
 
-$thumb = new PHPThumb\GD('test.jpg');
-$thumb->adaptiveResize(250, 250)->createReflection(40, 40, 80, true, '#a4a4a4');
-$thumb->show();
+$thumb = new GD('logo.png', [], [
+    new Reflection(
+        percent:       50,            // % of source to include in the reflection
+        reflection:    50,            // reflection height as a % of source height
+        white:         80,            // fade-to-white intensity (0–100)
+        border:        true,          // draw a separator line between image and reflection
+        border_color:  '#FFFFFF'      // hex color of the separator
+    )
+]);
 
+$thumb->adaptiveResize(250, 250)->show();
 ```
 
+### Constructor Parameters
 
-It's that easy!
+| Parameter      | Type      | Default      | Description                                                                          |
+| -------------- | --------- | ------------ | ------------------------------------------------------------------------------------ |
+| `$percent`     | `int`     | `50`         | What portion of the source image to reflect (1–100).                                 |
+| `$reflection`  | `int`     | `50`         | Reflection height as a percentage of the source image height (1–100).                |
+| `$white`       | `int`     | `80`         | White transparency applied to the fade gradient (1–100). Higher = stronger fade.     |
+| `$border`      | `bool`    | `false`      | Whether to draw a thin border between the image and its reflection.                  |
+| `$border_color`| `string`  | `'#FFFFFF'`  | Hex color of the separator border (e.g. `#a4a4a4`).                                  |
 
-## Requirements
+## Notes
 
-The only thing this plugin requires is that you use the GD implementation of the library.
+* Alpha is preserved for PNG sources.
+* Requires the GD implementation of the library.
