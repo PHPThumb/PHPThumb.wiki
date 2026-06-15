@@ -17,13 +17,13 @@ require_once __DIR__ . '/vendor/autoload.php';
 
 ## Manual Installation
 
-If you don't use Composer, clone the repository and wire up your own autoloader that maps `PHPThumb\` to `src/PHPThumb/`:
+If you don't use Composer, clone the repository and wire up your own autoloader that maps `PHPThumb\` to `src/`:
 
 ```bash
 git clone https://github.com/PHPThumb/PHPThumb.git
 ```
 
-The relevant files live in `src/PHPThumb/`:
+The relevant files live in `src/`:
 
 * `PHPThumb.php`     — abstract base class
 * `GD.php`           — GD implementation
@@ -32,7 +32,7 @@ The relevant files live in `src/PHPThumb/`:
 * `Plugins/Trim.php`
 * `Plugins/Watermark.php`
 
-If you're not using Composer, register a PSR-4 autoloader (e.g. via `spl_autoload_register`) for the `PHPThumb\` namespace pointing to `src/PHPThumb/`.
+If you're not using Composer, register a PSR-4 autoloader (e.g. via `spl_autoload_register`) for the `PHPThumb\` namespace pointing to `src/`.
 
 ## Requirements
 
