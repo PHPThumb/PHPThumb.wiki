@@ -1,35 +1,57 @@
-Since simplicity has been the main goal of this library, there's not a lot of configuration you need to do.  However, there are a few configuration options for you to consider.
+# Configuration
+
+PHP Thumb has very little required configuration. In most cases the defaults are fine — but there are a few knobs worth knowing about.
 
 ## PHP Configuration
 
-To use the library, you don't really need to modify your PHP setup in any way.  However, working with images is a pretty memory and CPU-intensive operation.  If you plan on working with large images (say anything taken in high quality on a recent digital camera), you'll very likely need to increase PHP's memory limit in your php.ini file.  I can't say what you should use, but I always try and set mine to at least half the available RAM on my server (within reason of course).  Usually 128-256 MB works pretty well for large images.  While this may seem like a lot of memory, keep in mind that it will only be in use while resizing the images, and is freed back up when manipulations complete.
+You shouldn't need to change anything in `php.ini` to use the library, but image manipulation is memory- and CPU-intensive. For large images (modern photos can easily be 10–50 MB), raise PHP's memory limit:
 
-## PHP Thumb Configuration
+```ini
+memory_limit = 256M
+```
 
-The only place you'll need to tweak config options is in the "ThumbLib.inc.php" file.  For now, there's only two things you can really configure, and only one you should mess with if you're not sure what you're doing.  If you take a look at the ThumbLib.inc.php file, you'll see a couple of static members on the PhpThumbFactory object.  These are what you can tweak to your needs.  Let's take a look at the one you'll likely change depending on your needs:
+A rough rule of thumb is at least 10× the largest expected source image's file size.
+
+## Library Options
+
+Options are passed to the constructor as the second argument:
 
 ```php
 <?php
-    ...
-    define('DEFAULT_THUMBLIB_IMPLEMENTATION', 'gd');
-    ...
-    class PhpThumbFactory
-    {
-    	/**
-    	 * Which implemenation of the class should be used by default
-    	 * 
-    	 * Currently, valid options are:
-    	 *  - imagick
-    	 *  - gd
-    	 *  
-    	 * These are defined in the implementation map variable, inside the create function
-    	 * 
-    	 * @var string
-    	 */
-    	public static $defaultImplemenation = DEFAULT_THUMBLIB_IMPLEMENTATION;
-    ...
+$thumb = new \PHPThumb\GD('/path/to/image.jpg', [
+    'resizeUp'    => true,
+    'jpegQuality' => 80,
+]);
 ```
 
-As you can see in the comments, your options are either gd or imagick.  If you wish to use the imagick implementation (when it becomes available), simply change this value to imagick.  Make sure you change the constant definition, and leave the class itself alone (not that you would really screw things up, this just keeps things cleaner ;)
+Only the keys you provide are overridden — everything else keeps its default.
 
-You can also change the location of the plugins folder if you want by changing the defines at the top of this file appropriately.
+### Available Options
+
+| Option                  | Type            | Default              | Description                                                                                          |
+| ----------------------- | --------------- | -------------------- | ---------------------------------------------------------------------------------------------------- |
+| `resizeUp`              | `bool`          | `false`              | Allow upscaling images smaller than the target dimensions.                                           |
+| `jpegQuality`           | `int`           | `100`                | JPEG output quality (1–100). Higher = better quality, larger file.                                   |
+| `webpQuality`           | `int`           | `100`                | WebP output quality (1–100).                                                                         |
+| `avifQuality`           | `int`           | `100`                | AVIF output quality (1–100).                                                                         |
+| `correctPermissions`    | `bool`          | `false`              | Attempt to `chmod` the target directory to 0777 if it isn't writable.                                |
+| `preserveAlpha`         | `bool`          | `true`               | Preserve PNG alpha channel.                                                                          |
+| `alphaMaskColor`        | `array`         | `[255, 255, 255]`    | RGB color used for the PNG alpha mask.                                                               |
+| `preserveTransparency`  | `bool`          | `true`               | Preserve transparency in GIF and WebP.                                                               |
+| `transparencyMaskColor` | `array`         | `[0, 0, 0]`          | RGB color used for the GIF transparency mask.                                                        |
+| `interlace`             | `bool\|null`    | `null`               | `true` enables interlaced/progressive output, `false` disables it, `null` uses GD's default.         |
+
+### Example
+
+```php
+<?php
+$options = [
+    'resizeUp'           => true,
+    'jpegQuality'        => 85,
+    'webpQuality'        => 85,
+    'correctPermissions' => true,
+    'preserveAlpha'      => true,
+];
+
+$thumb = new \PHPThumb\GD('/path/to/image.jpg', $options);
+```
