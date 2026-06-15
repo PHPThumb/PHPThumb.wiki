@@ -1,29 +1,42 @@
-Installing PHP Thumb is pretty darn simple.  Simply download it here:
+# Installation
 
-https://github.com/PHPThumb/PHPThumb/releases
+PHP Thumb is distributed as a Composer package and requires **PHP 8.2+** with the **GD extension** (>= 2.3.2).
 
-And extract it into a directory in your app.  It doesn't really matter whether you put it in its own folder, or in an existing one, but make sure you maintain the directory structure for everything to function properly.
-	 	
-For example, let's say you've got the following structure:	 	
-	 	
-    pre. /app	 	
-         /lib	 	
-         /core	 	
-         ...	 	
-    /doc_root
-	 		 	
-and you want to install the PHP Thumb library in your lib directory.  Simply drop the extracted files into the lib folder, yielding:
-	 		 	
-    pre. /app	 	
-         /lib	 	
-              /Plugins
-                  Reflection.php
-              GD.php
-              PHPThumb.php
-              PluginInterface.php
-              ...	 	
-         /core	 	
-         ...	 	
-    /doc_root
+## Via Composer (recommended)
 
-That's it! Like I said, easy ;)
+```bash
+composer require phpthumb/phpthumb
+```
+
+Then load Composer's autoloader from your entry point:
+
+```php
+<?php
+require_once __DIR__ . '/vendor/autoload.php';
+```
+
+## Manual Installation
+
+If you don't use Composer, clone the repository and wire up your own autoloader that maps `PHPThumb\` to `src/PHPThumb/`:
+
+```bash
+git clone https://github.com/PHPThumb/PHPThumb.git
+```
+
+The relevant files live in `src/PHPThumb/`:
+
+* `PHPThumb.php`     — abstract base class
+* `GD.php`           — GD implementation
+* `PluginInterface.php`
+* `Plugins/Reflection.php`
+* `Plugins/Trim.php`
+* `Plugins/Watermark.php`
+
+If you're not using Composer, register a PSR-4 autoloader (e.g. via `spl_autoload_register`) for the `PHPThumb\` namespace pointing to `src/PHPThumb/`.
+
+## Requirements
+
+* **PHP** >= 8.2
+* **ext-gd** >= 2.3.2, with support for the formats you intend to process (JPEG, PNG, GIF, WEBP, AVIF)
+* **ext-fileinfo** is used internally by format detection
+* **Composer** for installation and dependency management (optional, but strongly recommended)
