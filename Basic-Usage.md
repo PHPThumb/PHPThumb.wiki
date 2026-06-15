@@ -1,386 +1,244 @@
-A quick note before we get started.  The image used in these examples is not mine, but as far as I know I'm free to use it here.  If it's yours and you want credit, or for me to remove it, let me know and I'll take care of it right away.
+# Basic Usage
 
-Here's the original image all these examples will be using:
+A quick note before we get started: the image used in these examples is not mine. As far as I know I'm free to use it here. If it's yours and you want credit, or for me to remove it, let me know and I'll take care of it right away.
 
-![](https://github.com/PHPThumb/PHPThumb/blob/master/examples/test.jpg)
+The original image all these examples use:
+
+![original](https://github.com/PHPThumb/PHPThumb/blob/master/examples/test.jpg)
 
 ## Showing vs Saving
 
-The library allows you to either show an image after manipulation or save it to the filesystem.  We'll cover how to do these specifically later on this page, but let's go over a few important things to know first.
+After manipulating an image, you can either output it directly to the browser with `show()` or write it to disk with `save()`.
 
-When showing an image, the library sends a header before the image stream.  Because of this you CANNOT show an image directly in the middle of your page since output will have already started.  It's very much the same as how you can't just toss a `session_start()` in the middle of your page.  You can, however, get around this restriction in a relatively easy way, which we'll take a look at later.
+When calling `show()`, PHP Thumb sends a `Content-Type` header before the image data. This means you **cannot** show an image in the middle of a normal HTML page — output will have already started by the time the header is sent. (Same restriction as `session_start()` or `setcookie()`.) The standard workaround is a dedicated script — see [[#Showing Images|SHOWING IMAGES]] below.
 
-Saving images is pretty straight-forward, but it's important to make sure the directory that you're saving the images to is writable by the server.  It's also best to use the full, absolute path to the file when saving, rather than relative paths.
+When saving, make sure the target directory is writable by the web server, and prefer absolute paths over relative ones.
 
 ## Resizing
 
-So, let's take a look at some basic resize operations.  There are three different ways to resize with the library.
+There are three primary ways to resize an image with the library.
 
 ### Basic Resizing
 
-To begin, let's assume we want to create a thumbnail from the above image that is no larger than 100x100 pixels.  To do that, we'd simply do the following:
+Create a thumbnail that fits inside a 100×100 pixel box:
 
 ```php
 <?php
+require_once __DIR__ . '/vendor/autoload.php';
 
-require_once '../vendor/autoload.php';
-
-try
-{
-     $thumb = new PHPThumb\GD('/path/to/image.jpg');
-}
-catch (Exception $e)
-{
-     // handle error here however you'd like
+try {
+    $thumb = new \PHPThumb\GD('/path/to/image.jpg');
+} catch (\Exception $e) {
+    // handle error here however you'd like
 }
 
 $thumb->resize(100, 100);
 $thumb->show();
 ```
 
-Which outputs the following image:
+Result:
 
-![](https://github.com/PHPThumb/PHPThumb/blob/master/examples/images/test-100x100.jpg)
+![resize 100x100](https://github.com/PHPThumb/PHPThumb/blob/master/examples/images/test-100x100.jpg)
 
-You should note that the actual image dimensions are 100x75 px.  This is because the resize function works off a best-fit algorithm.  Basically, it will make sure the width is no greater than the provided width and the same for the height.
+The actual output is 100×75 px. `resize()` uses a best-fit algorithm: it ensures neither the width nor the height exceeds the values you provided. Passing `0` for either dimension leaves it unconstrained.
 
 ### Resize by Percentage
 
-We can also resize by a certain percentage.  Let's take a look at what happens when we resize the original image to 50% of its original size:
+Scale uniformly by a percentage:
 
 ```php
 <?php
+require_once __DIR__ . '/vendor/autoload.php';
 
-require_once '../vendor/autoload.php';
-
-try
-{
-     $thumb = new PHPThumb\GD('/path/to/image.jpg');
-}
-catch (Exception $e)
-{
-     // handle error here however you'd like
-}
-
+$thumb = new \PHPThumb\GD('/path/to/image.jpg');
 $thumb->resizePercent(50);
 $thumb->show();
 ```
 
-Which yields:
+Result:
 
-![](https://github.com/PHPThumb/PHPThumb/blob/master/examples/images/test-50-percent.jpg)
-
+![resize 50%](https://github.com/PHPThumb/PHPThumb/blob/master/examples/images/test-50-percent.jpg)
 
 ### Adaptive Resizing
 
-Let's take a look at one more way to resize.  Most of the time, you'll want your thumbnails to be uniformly sized.  Luckily, there's a function that will do this for us.  What it does is resize the image to get as close as possible to the desired dimensions, then crops the image down to the proper size from the center.  This is called adaptive resizing.  Here's how we use it:
+When you need uniformly-sized thumbnails regardless of source aspect ratio, use `adaptiveResize()`. It resizes the image to cover the target box, then crops the overflow from the center:
 
 ```php
 <?php
+require_once __DIR__ . '/vendor/autoload.php';
 
-require_once '../vendor/autoload.php';
-
-try
-{
-     $thumb = new PHPThumb\GD('/path/to/image.jpg');
-}
-catch (Exception $e)
-{
-     // handle error here however you'd like
-}
-
+$thumb = new \PHPThumb\GD('/path/to/image.jpg');
 $thumb->adaptiveResize(175, 175);
 $thumb->show();
-
 ```
 
-Which gives us the following:
+Result:
 
-![](https://github.com/PHPThumb/PHPThumb/blob/master/examples/images/test-175x175-adaptive.jpg)
+![adaptive 175x175](https://github.com/PHPThumb/PHPThumb/blob/master/examples/images/test-175x175-adaptive.jpg)
+
+For finer control over where the crop happens, see [[GD API#adaptiveResizePercent|`adaptiveResizePercent()`]] and [[GD API#adaptiveResizeQuadrant|`adaptiveResizeQuadrant()`]].
 
 ## Cropping
 
-The library also contains two handy cropping functions that allow you to crop from the center of the image, or from specific coordinates (useful when paired with JavaScript croppers).  Let's take a look at how these work.  
+Two built-in crop methods: from the center of the image, or from explicit coordinates (handy with JavaScript croppers).
 
 ### Crop From Center
 
-First, a crop from center:
-
 ```php
 <?php
+require_once __DIR__ . '/vendor/autoload.php';
 
-require_once '../vendor/autoload.php';
-
-try
-{
-     $thumb = new PHPThumb\GD('/path/to/image.jpg');
-}
-catch (Exception $e)
-{
-     // handle error here however you'd like
-}
-
+$thumb = new \PHPThumb\GD('/path/to/image.jpg');
 $thumb->cropFromCenter(200, 100);
 $thumb->show();
-
 ```
 
-Which will give us the following image:
+Result:
 
-![](https://github.com/PHPThumb/PHPThumb/blob/master/examples/images/test-cropfromcenter.jpg)
+![crop from center 200x100](https://github.com/PHPThumb/PHPThumb/blob/master/examples/images/test-cropfromcenter.jpg)
 
-We can also quickly create square crops by providing only one parameter to the function:
+Omit the second argument to produce a square crop:
 
 ```php
-<?php
-
-require_once '../vendor/autoload.php';
-
-try
-{
-     $thumb = new PHPThumb\GD('/path/to/image.jpg');
-}
-catch (Exception $e)
-{
-     // handle error here however you'd like
-}
-
 $thumb->cropFromCenter(200);
-$thumb->show();
-
 ```
 
-Which will give us the following image:
+Result:
 
-![](https://github.com/PHPThumb/PHPThumb/blob/master/examples/images/test-cropfromcenter-square.jpg)
+![crop from center square 200x200](https://github.com/PHPThumb/PHPThumb/blob/master/examples/images/test-cropfromcenter-square.jpg)
 
 ### Vanilla Cropping
 
-You can also perform a regular ol' crop.  Simply give the function your starting x & y coordinates and the desired width and height:
+Provide starting x/y coordinates plus width and height:
 
 ```php
 <?php
+require_once __DIR__ . '/vendor/autoload.php';
 
-require_once '../vendor/autoload.php';
-
-try
-{
-     $thumb = new PHPThumb\GD('/path/to/image.jpg');
-}
-catch (Exception $e)
-{
-     // handle error here however you'd like
-}
-
+$thumb = new \PHPThumb\GD('/path/to/image.jpg');
 $thumb->crop(100, 100, 300, 200);
 $thumb->show();
-
 ```
 
-The result:
+Result:
 
-![](https://github.com/PHPThumb/PHPThumb/blob/master/examples/images/test-crop.jpg)
+![crop 300x200 from (100,100)](https://github.com/PHPThumb/PHPThumb/blob/master/examples/images/test-crop.jpg)
 
-An important thing to note about all crops.  If your width, height, or coordinates are outside the image dimensions, the class will try its best to adjust them to fit the actual dimensions of the image.
+All crop methods clamp gracefully: if your coordinates or dimensions extend past the source image, the library adjusts them to stay within bounds.
 
 ## Rotating Images
 
-You can also rotate images.  Some versions of GD don't have image rotation enabled (this function is only available if PHP is compiled with the bundled version of the GD library).  If this is the case, the rotate functions will throw an exception letting you know this is the case.
+> Some GD builds don't include `imagerotate()` (notably the system GD on some Linux distributions). If rotation isn't available, an exception is thrown.
 
 ### 90 Degree Rotations
 
-The easiest way to rotate an image is either 90 degrees clockwise or counter-clockwise.
+The quickest way to rotate an image:
 
 ```php
 <?php
+require_once __DIR__ . '/vendor/autoload.php';
 
-require_once '../vendor/autoload.php';
-
-try
-{
-     $thumb = new PHPThumb\GD('/path/to/image.jpg');
-}
-catch (Exception $e)
-{
-     // handle error here however you'd like
-}
-
-$thumb->rotateImage('CW');
-// or:
-// $thumb->rotateImage('CCW');
+$thumb = new \PHPThumb\GD('/path/to/image.jpg');
+$thumb->rotateImage('CW');   // or 'CCW'
 $thumb->show();
-
 ```
 
-And, you guessed it, we get this:
+Result:
 
-![](https://github.com/PHPThumb/PHPThumb/blob/master/examples/images/test-rotate-cw.jpg)
-
+![rotate 90 CW](https://github.com/PHPThumb/PHPThumb/blob/master/examples/images/test-rotate-cw.jpg)
 
 ### Arbitrary Rotations
 
-You can also rotate by an arbitrary amount of degrees.  Here's a quick sample:
+For any other angle:
 
 ```php
 <?php
+require_once __DIR__ . '/vendor/autoload.php';
 
-require_once '../vendor/autoload.php';
-
-try
-{
-     $thumb = new PHPThumb\GD('/path/to/image.jpg');
-}
-catch (Exception $e)
-{
-     // handle error here however you'd like
-}
-
+$thumb = new \PHPThumb\GD('/path/to/image.jpg');
 $thumb->rotateImageNDegrees(180);
 $thumb->show();
-
 ```
 
-Which gives us:
+Result:
 
-![](https://github.com/PHPThumb/PHPThumb/blob/master/examples/images/test-rotate-180.jpg)
+![rotate 180](https://github.com/PHPThumb/PHPThumb/blob/master/examples/images/test-rotate-180.jpg)
 
 ## Saving Images
 
-Saving images is pretty easy.  You need only pass the full path to where you wish to save the image (including the file name) the the save function:
+Pass the full absolute path to `save()`:
 
 ```php
 <?php
+require_once __DIR__ . '/vendor/autoload.php';
 
-require_once '../vendor/autoload.php';
-
-try
-{
-     $thumb = new PHPThumb\GD('/path/to/image.jpg');
-}
-catch (Exception $e)
-{
-     // handle error here however you'd like
-}
-
-// do your manipulations
-
+$thumb = new \PHPThumb\GD('/path/to/image.jpg');
+// ... do your manipulations ...
 $thumb->save('/path/to/new_image.jpg');
-
 ```
 
-Easy, right?
-
-You can also change the file format of the original image when you save.  Simply pass the desired format as a second parameter to the save function. For example:
+You can also convert to a different format by passing it as the second argument:
 
 ```php
-<?php
-
-require_once '../vendor/autoload.php';
-
-try
-{
-     $thumb = new PHPThumb\GD('/path/to/image.jpg');
-}
-catch (Exception $e)
-{
-     // handle error here however you'd like
-}
-
-// do your manipulations
-
-$thumb->save('/path/to/new_image.png', 'png');
-
+$thumb->save('/path/to/new_image.png', 'PNG');
 ```
 
-Valid formats are:
-* gif
-* jpg
-* png
-* webp
+Valid formats are: `AVIF`, `GIF`, `JPEG` (or `JPG`), `PNG`, `WEBP`.
 
-*Note: If you go from an alpha to non-alpha image (i.e. PNG => JPG), you may see weird black matting.  This is a known issue and will be addressed in future releases*
+> **Heads up:** Converting from an alpha-capable format (PNG, WEBP) to one that doesn't support transparency (JPEG) may produce odd black matting. Flatten or pad onto a solid background first if that's an issue.
 
 ## Showing Images
 
-Showing images, at this point, should appear to be pretty easy.  But remember, there's a catch.  Since showing an image involves sending a header, you can't exactly just drop a `$thumb->show()` in the middle of your pages.  You can, however, write a PHP file that shows images for you.  Let's imagine you want to show a list of dynamically created thumbnails on a page.  Well, we can write a script that does this on-the-fly, and then incorporate that into the page.  Let's pretend this script is named "show_image.php" and it contains the following:
+Because `show()` sends a header, you can't simply call it mid-page. The common pattern is a dedicated script that streams a single image:
 
 ```php
 <?php
+// show_image.php
+require_once __DIR__ . '/vendor/autoload.php';
 
-require_once '../vendor/autoload.php';
+$fileName = isset($_GET['file']) ? urldecode($_GET['file']) : null;
 
-$fileName = (isset($_GET['file'])) ? urldecode($_GET['file']) : null;
-
-if ($fileName ###null || !file_exists($fileName))
-{
-     // handle missing images however you want... perhaps show a default image??  Up to you...
+if ($fileName === null || !file_exists($fileName)) {
+    // serve a default image, send a 404, whatever you like
+    http_response_code(404);
+    exit;
 }
 
-try
-{
-     $thumb = new PHPThumb\GD($fileName);
-}
-catch (Exception $e)
-{
-     // handle error here however you'd like
+try {
+    $thumb = new \PHPThumb\GD($fileName);
+} catch (\Exception $e) {
+    http_response_code(500);
+    exit;
 }
 
 $thumb->adaptiveResize(80, 80);
-
 $thumb->show();
-
 ```
 
-Now, all you need to do in the page you wish to display these images in is create image tags that point to the show_image.php file.  For example:
+Reference it from your HTML with a regular `<img>` tag:
 
-```php
+```html
 <img src="show_image.php?file=<?php echo urlencode('/path/to/image.jpg'); ?>" />
 ```
 
-I personally don't recommend doing this for large lists of images, as your pages will produce significant load on your server.  However, this works great for showing a few images (or perhaps a one-off preview of something).
+This works fine for a handful of images but can put noticeable load on your server for large galleries — consider caching generated thumbnails to disk.
 
 ## Chaining Functions
 
-One last bit of functionality that we should take a look at is the ability to chain function calls with the Library.  Say you want to resize your images down to 150x200 pixels, then crop this image from the center to a 100x100 pixel square.  Well, without chaining, your code would look like:
+Every manipulation method returns `$this`, so you can chain operations on a single instance. Without chaining:
 
 ```php
-<?php
-
-require_once '../vendor/autoload.php';
-
-try
-{
-     $thumb = new PHPThumb\GD('/path/to/image.jpg');
-}
-catch (Exception $e)
-{
-     // handle error here however you'd like
-}
-
+$thumb = new \PHPThumb\GD('/path/to/image.jpg');
 $thumb->resize(150, 200);
 $thumb->cropFromCenter(100);
 $thumb->show();
-
 ```
 
-But, we can clean that up a bit and chain these functions together:
+With chaining:
 
 ```php
-<?php
-
-require_once '../vendor/autoload.php';
-
-try
-{
-     $thumb = new PHPThumb\GD('/path/to/image.jpg');
-}
-catch (Exception $e)
-{
-     // handle error here however you'd like
-}
-
+$thumb = new \PHPThumb\GD('/path/to/image.jpg');
 $thumb->resize(150, 200)->cropFromCenter(100)->show();
-
 ```
 
-Neat, huh?
+Much tidier.
