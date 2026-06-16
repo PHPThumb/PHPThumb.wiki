@@ -68,7 +68,7 @@ try {
 }
 ```
 
-See [[Getting Started#loading-from-a-binary-string|Getting Started]] for the recommended pattern.
+See [[Getting Started|Getting Started]] for the recommended pattern.
 
 ### `image_filter.php`
 
@@ -117,7 +117,7 @@ For repeated fetches in production code, download to disk first and pass the loc
 * **GD**: `AVIF`, `GIF`, `JPEG` (or `JPG`), `PNG`, `WEBP`. Argument is case-insensitive — `'png'` and `'PNG'` both work.
 * **Imagick**: those plus `BMP`, `HEIC`, `TIFF`, and any other format your local ImageMagick build supports. The argument is passed straight through to ImageMagick, which will throw if it doesn't recognize it.
 
-See [[Installation#format-support-matrix|the format support matrix]] for the full picture, including ImageMagick build dependencies for HEIC and TIFF.
+See [[Installation]] for the full picture, including ImageMagick build dependencies for HEIC and TIFF.
 
 ## Notes on Individual Examples
 
@@ -149,7 +149,7 @@ Rotates 90° CW (or CCW). No special caveats.
 
 ### `rotate_advanced.php`
 
-On the GD backend, arbitrary rotations produce black triangles in the corners where the rotated canvas expanded beyond the source. Switch to the Imagick backend if this is unacceptable — `Imagick::rotateImage()` takes an explicit fill color and produces clean corners. See [[Troubleshooting#image-rotation-produces-black-borders|Troubleshooting]] for the full discussion.
+On the GD backend, arbitrary rotations produce black triangles in the corners where the rotated canvas expanded beyond the source. Switch to the Imagick backend if this is unacceptable — `Imagick::rotateImage()` takes an explicit fill color and produces clean corners. See [[Troubleshooting]] for the full discussion.
 
 ## Adding Imagick Variants
 
