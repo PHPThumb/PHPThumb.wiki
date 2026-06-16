@@ -10,7 +10,7 @@ You shouldn't need to change anything in `php.ini` to use the library, but image
 memory_limit = 256M
 ```
 
-A rough rule of thumb is at least 10× the largest expected source image's file size.
+A rough rule of thumb is at least 10× the largest expected source image's file size. The Imagick backend is generally less memory-hungry on very large images thanks to ImageMagick's tile-based processing — see [[Backends]].
 
 ## Library Options
 
@@ -22,24 +22,32 @@ $thumb = new \PHPThumb\GD('/path/to/image.jpg', [
     'resizeUp'    => true,
     'jpegQuality' => 80,
 ]);
+
+// or with the Imagick backend:
+$thumb = new \PHPThumb\Imagick('/path/to/image.jpg', [
+    'resizeUp'    => true,
+    'jpegQuality' => 80,
+]);
 ```
 
-Only the keys you provide are overridden — everything else keeps its default.
+Only the keys you provide are overridden — everything else keeps its default. The option keys and semantics are identical for both backends.
 
 ### Available Options
 
-| Option                  | Type            | Default              | Description                                                                                          |
-| ----------------------- | --------------- | -------------------- | ---------------------------------------------------------------------------------------------------- |
-| `resizeUp`              | `bool`          | `false`              | Allow upscaling images smaller than the target dimensions.                                           |
-| `jpegQuality`           | `int`           | `100`                | JPEG output quality (1–100). Higher = better quality, larger file.                                   |
-| `webpQuality`           | `int`           | `100`                | WebP output quality (1–100).                                                                         |
-| `avifQuality`           | `int`           | `100`                | AVIF output quality (1–100).                                                                         |
-| `correctPermissions`    | `bool`          | `false`              | Attempt to `chmod` the target directory to 0777 if it isn't writable.                                |
-| `preserveAlpha`         | `bool`          | `true`               | Preserve PNG alpha channel.                                                                          |
-| `alphaMaskColor`        | `array`         | `[255, 255, 255]`    | RGB color used for the PNG alpha mask.                                                               |
-| `preserveTransparency`  | `bool`          | `true`               | Preserve transparency in GIF and WebP.                                                               |
-| `transparencyMaskColor` | `array`         | `[0, 0, 0]`          | RGB color used for the GIF transparency mask.                                                        |
-| `interlace`             | `bool\|null`    | `null`               | `true` enables interlaced/progressive output, `false` disables it, `null` uses GD's default.         |
+| Option                  | Type            | Default              | GD | Imagick | Description                                                                                          |
+| ----------------------- | --------------- | -------------------- | -- | ------- | ---------------------------------------------------------------------------------------------------- |
+| `resizeUp`              | `bool`          | `false`              | ✅ | ✅      | Allow upscaling images smaller than the target dimensions.                                           |
+| `jpegQuality`           | `int`           | `100`                | ✅ | ✅      | JPEG output quality (1–100). Higher = better quality, larger file.                                   |
+| `webpQuality`           | `int`           | `100`                | ✅ | ✅      | WebP output quality (1–100).                                                                         |
+| `avifQuality`           | `int`           | `100`                | ✅ | ✅      | AVIF output quality (1–100).                                                                         |
+| `correctPermissions`    | `bool`          | `false`              | ✅ | ✅      | Attempt to `chmod` the target directory to 0777 if it isn't writable.                                |
+| `preserveAlpha`         | `bool`          | `true`               | ✅ | ⚠️      | Preserve PNG alpha channel. Honored by GD; on the Imagick backend Imagick's own alpha handling always applies. |
+| `alphaMaskColor`        | `array`         | `[255, 255, 255]`    | ✅ | ⚠️      | RGB color used for the PNG alpha mask. GD-only; Imagick has no equivalent option.                    |
+| `preserveTransparency`  | `bool`          | `true`               | ✅ | ⚠️      | Preserve transparency in GIF and WebP. GD-only; Imagick has no equivalent option.                    |
+| `transparencyMaskColor` | `array`         | `[0, 0, 0]`          | ✅ | ⚠️      | RGB color used for the GIF transparency mask. GD-only; Imagick has no equivalent option.             |
+| `interlace`             | `bool\|null`    | `null`               | ✅ | ❌      | `true` enables interlaced/progressive output, `false` disables it, `null` uses the backend's default. **GD-only** — the Imagick backend always uses the format's default interlacing. |
+
+If you write code that needs to run against both backends, stick to the options marked ✅ — the others will be silently ignored on the backend that doesn't honor them.
 
 ### Example
 
@@ -50,8 +58,9 @@ $options = [
     'jpegQuality'        => 85,
     'webpQuality'        => 85,
     'correctPermissions' => true,
-    'preserveAlpha'      => true,
 ];
 
 $thumb = new \PHPThumb\GD('/path/to/image.jpg', $options);
+// or
+// $thumb = new \PHPThumb\Imagick('/path/to/image.jpg', $options);
 ```
