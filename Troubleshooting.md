@@ -44,6 +44,8 @@ exit;
 
 If you see this text in the browser *before* the image output, buffering is the culprit.
 
+This applies to **both** `\PHPThumb\GD` and `\PHPThumb\Imagick`.
+
 ---
 
 ## TypeError: must be of type PHPThumb\GdImage
@@ -74,6 +76,31 @@ if (!class_exists('PHPThumb\GdImage', false)) {
 
 ---
 
+## RuntimeException: The Imagick extension is required
+
+### Symptoms
+```
+RuntimeException: The Imagick extension is required to use PHPThumb\Imagick.
+Install ext-imagick or use PHPThumb\GD instead.
+```
+
+### Cause
+You instantiated `\PHPThumb\Imagick` but the `ext-imagick` PECL extension is not loaded.
+
+### Solution
+Install ext-imagick:
+
+- **Debian/Ubuntu**: `sudo apt install php-imagick` (or a versioned package like `php8.2-imagick`)
+- **macOS (Homebrew)**: `pecl install imagick` (after `brew install imagemagick`)
+- **Windows**: enable `php_imagick.dll` in `php.ini` and ensure the ImageMagick libraries are on the DLL search path
+- **From source**: `pecl install imagick`
+
+Then restart PHP-FPM / your web server, and verify with `php -m | grep imagick`.
+
+If you can't install ext-imagick, switch to the GD backend — see [[Backends]].
+
+---
+
 ## Call to undefined function imagecreatefrom*
 
 ### Symptoms
@@ -99,6 +126,8 @@ The output shows which formats are compiled in. To enable:
 
 Then restart your web server or PHP-FPM.
 
+This is GD-specific. On the Imagick backend, format support is determined by your ImageMagick build — see [[Installation#format-support-matrix]].
+
 ---
 
 ## Image file is invalid/corrupted
@@ -110,6 +139,8 @@ is not available in the GD library.
 ```
 
 Thrown by `GD::__construct()` when `imagecreatefrom*()` returns `false`.
+
+The Imagick backend surfaces the same condition as an `\Exception` from `\Imagick::readImage()`.
 
 ### Causes & Solutions
 
@@ -130,7 +161,7 @@ chmod 644 /path/to/image.png
 chown www-data:www-data /path/to/image.png
 ```
 
-**Format support missing**: See [Call to undefined function imagecreatefrom*](#call-to-undefined-function-imagecreatefrom) above.
+**Format support missing**: See [Call to undefined function imagecreatefrom*](#call-to-undefined-function-imagecreatefrom) above (GD), or check your ImageMagick build with `php -r "print_r((new \Imagick())->queryFormats());"` (Imagick).
 
 **Remote URLs blocked**: `allow_url_fopen` must be enabled in `php.ini` to load images from URLs:
 
@@ -163,7 +194,7 @@ if ($wm_dims['width'] > $base_dims['width']
 }
 ```
 
-**PNG alpha transparency issues**: `imagecopymerge()` doesn't handle alpha channels well. For PNG watermarks with transparency, the watermark may appear over a black or solid background.
+**PNG alpha transparency issues**: `imagecopymerge()` doesn't handle alpha channels well. For PNG watermarks with transparency, the watermark may appear over a black or solid background. This is a GD limitation — on the Imagick backend alpha blending works correctly.
 
 Workaround: pre-flatten the watermark against white or transparent background before applying.
 
@@ -173,6 +204,13 @@ Workaround: pre-flatten the watermark against white or transparent background be
 - Vertical: `top`, `north`, `upper`, `bottom`, `south`, `lower`, or omit for center
 
 Examples: `'bottom right'`, `'top left'`, `'center'`, `'east'` (right-center)
+
+**Watermark source must be a PHPThumb instance**: As of PHPThumb 2.4, the Watermark constructor type-hints `GD|Imagick` for `$wm`. You can't pass a raw file path or a `\GdImage` / `\Imagick` directly — wrap it in a PHPThumb instance first:
+
+```php
+$wm = new \PHPThumb\GD('watermark.png');     // or \PHPThumb\Imagick
+$thumb = new \PHPThumb\GD('photo.jpg', [], [new Watermark($wm)]);
+```
 
 ---
 
@@ -197,13 +235,13 @@ ini_set('memory_limit', '512M');
 **Resize before processing**:
 
 ```php
-$thumb = new GD($source);
+$thumb = new \PHPThumb\GD($source);
 $thumb->resize(2000, 0); // Cap maximum dimension first
 $thumb->crop(0, 0, 2000, 1500);
 $thumb->save($output);
 ```
 
-**Use Imagick for large images**: ImageMagick is generally more memory-efficient for large files and supports stream-based processing.
+**Use the Imagick backend for large images**: ImageMagick is generally more memory-efficient for large files and supports stream-based processing. Switching is a one-line change — see [[Backends]].
 
 **Save intermediate results to disk** rather than keeping multiple PHPThumb instances in memory.
 
@@ -215,16 +253,24 @@ $thumb->save($output);
 After `rotateImageNDegrees()`, the image has black triangles in the corners where rotation expanded the canvas.
 
 ### Cause
-`imagerotate()` fills new areas with the color index `0`, which is black for true-color images unless you pass a background color.
+On the GD backend, `imagerotate()` fills new areas with the color index `0`, which is black for true-color images unless you pass a background color. PHPThumb's `GD::rotateImageNDegrees()` does not currently expose this.
 
 ### Solution
-This is a known limitation of GD's `imagerotate()`. Workarounds:
+The cleanest fix is to switch to the Imagick backend — `Imagick::rotateImage()` accepts an explicit fill color and there are no black-corner artifacts:
+
+```php
+$thumb = new \PHPThumb\Imagick($source);  // instead of \PHPThumb\GD
+$thumb->rotateImageNDegrees(45);
+$thumb->show();
+```
+
+On the Imagick backend the rotation fill color is taken from the `alphaMaskColor` option (default white `[255, 255, 255]`), so the new corners blend in naturally with most compositions.
+
+If you must stay on GD, the workarounds are:
 
 1. Pre-crop to a square before rotating
 2. Add a colored border around the rotated image to hide the artifacts
-3. Use Imagick for rotation, which handles this properly
-
-PHPThumb's `rotateImageNDegrees()` uses `0` as the background. If you need a different color, you may need to subclass or patch.
+3. Subclass `GD` and override `rotateImageNDegrees()` to call `imagerotate()` with a non-zero background
 
 ---
 
@@ -252,6 +298,8 @@ $data = $thumb->getImageAsString();
 file_put_contents('/path/to/output.png', $data);
 ```
 
+This works identically on `\PHPThumb\GD` and `\PHPThumb\Imagick`.
+
 ---
 
 ## save() throws File is not writeable
@@ -273,7 +321,9 @@ chown www-data:www-data /path/to/output/dir
 **Enable auto-fix**: PHPThumb can attempt to chmod directories if you set the option:
 
 ```php
-$thumb = new GD($source, ['correctPermissions' => true]);
+$thumb = new \PHPThumb\GD($source, ['correctPermissions' => true]);
+// or
+// $thumb = new \PHPThumb\Imagick($source, ['correctPermissions' => true]);
 ```
 
 > ⚠️ This is a security concern — only use in trusted environments.
@@ -286,12 +336,73 @@ sudo ausearch -m avc -ts recent | grep httpd
 
 ---
 
+## Loading from a binary string fails on Imagick
+
+### Symptoms
+```
+Exception: Image file not found: <binary blob>
+```
+
+### Cause
+You're passing raw image bytes to `\PHPThumb\Imagick::__construct()`. The Imagick backend does not detect the GD-style `STRING` format — it always tries to resolve the input as a file path or URL.
+
+### Solution
+Either:
+
+1. Switch to the GD backend for this particular call:
+
+```php
+$thumb = new \PHPThumb\GD($bytes);  // STRING format auto-detected
+```
+
+2. Or write the bytes to a temp file and pass that to the Imagick backend:
+
+```php
+$tmp = tempnam(sys_get_temp_dir(), 'thumb');
+file_put_contents($tmp, $bytes);
+try {
+    $thumb = new \PHPThumb\Imagick($tmp);
+    // ... do work ...
+} finally {
+    @unlink($tmp);
+}
+```
+
+See [[Backends]] for more on the GD/Imagick trade-offs.
+
+---
+
+## Imagick-specific error: ImageMagick does not support <FORMAT>
+
+### Symptoms
+```
+Exception: Your ImageMagick installation does not support HEIC image types
+```
+
+### Cause
+You're trying to load or save a format (commonly HEIC, TIFF, or RAW variants) that your local ImageMagick build wasn't compiled with. PHPThumb checks `Imagick::queryFormats()` up front for the source format, but `save()` doesn't validate the target format against this list — so this error can also surface when *saving* to an unsupported format.
+
+### Solution
+Check what's supported on your build:
+
+```php
+$imagick = new \Imagick();
+print_r($imagick->queryFormats());
+```
+
+If the format you need is missing, install the corresponding ImageMagick delegate library (for HEIC, that's `libheif`; for TIFF, `libtiff`; etc.) and rebuild ImageMagick + ext-imagick.
+
+As an alternative, the GD backend supports a fixed, well-known set of formats (JPEG, PNG, GIF, WEBP, AVIF) that map directly onto widely-available system libraries — see the [[Installation#format-support-matrix|format support matrix]].
+
+---
+
 ## Contributing
 
 Found an issue not listed here? Please open an issue or submit a PR to this wiki page. Include:
 
 - PHPThumb version
 - PHP version (`php -v`)
+- Which backend you're using (`\PHPThumb\GD` or `\PHPThumb\Imagick`)
 - GD/Imagick versions (`php -i | grep -i gd` or `php -i | grep -i imagick`)
 - Minimal code to reproduce
 - Error message and stack trace
