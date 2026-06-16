@@ -1,6 +1,6 @@
 # Examples
 
-The `examples/` directory contains 16 runnable PHP scripts that demonstrate each piece of the library. Most work with **both** `\PHPThumb\GD` and `\PHPThumb\Imagick`; two are GD-only for reasons explained in [[#GD-only examples|GD-only examples]] below.
+The `examples/` directory contains 16 runnable PHP scripts that demonstrate each piece of the library. Most work with **both** `\PHPThumb\GD` and `\PHPThumb\Imagick`; two are GD-only for reasons explained in **GD-only examples** below.
 
 ## Running the Examples
 
@@ -121,7 +121,7 @@ See [[Installation#format-support-matrix|the format support matrix]] for the ful
 
 ## Notes on Individual Examples
 
-### `watermark.php` — fluent construction
+### `watermark.php` — Fluent Construction
 
 ```php
 $watermark = new $backend(__DIR__ .'/../tests/resources/test.jpg');
@@ -135,7 +135,7 @@ The trick here is that `$watermark->resizePercent(20)` returns the same instance
 
 Note that both `$watermark` and `$thumb` use the same `$backend` — the plugin accepts a mixed pair, but the watermark source has to be a `PHPThumb` instance (not a raw file path or a `\GdImage` / `\Imagick` directly).
 
-### `save_differentformat.php` — relative paths
+### `save_differentformat.php` — Relative Paths
 
 This example writes to a relative path (`'test.png'`), so it depends on the current working directory being the `examples/` folder. In production code, always pass an absolute path:
 
