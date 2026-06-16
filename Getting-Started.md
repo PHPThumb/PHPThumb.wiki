@@ -13,22 +13,37 @@ require_once __DIR__ . '/vendor/autoload.php';
 
 That's all you need — PSR-4 autoloading takes care of the rest.
 
+## Choosing a Backend
+
+PHP Thumb exposes two backend classes. They have the same public API; the only difference is which PHP image extension they wrap.
+
+* `\PHPThumb\GD` — uses `ext-gd`. Ships with PHP, no extra setup, broadly compatible.
+* `\PHPThumb\Imagick` — uses `ext-imagick` (ImageMagick). Higher-quality resampling, additional formats (BMP, HEIC, TIFF), better rotation.
+
+You select the backend by which class you instantiate. There is no runtime flag or configuration toggle.
+
+See [[Backends]] for a full comparison.
+
 ## Creating a PHP Thumb Object
 
-Instantiate the GD implementation directly. The constructor accepts the path to an image, an optional options array, and an optional list of plugins:
+Pick the backend and instantiate it directly. The constructor accepts the path to an image, an optional options array, and an optional list of plugins:
 
 ```php
 <?php
 require_once __DIR__ . '/vendor/autoload.php';
 
+// GD backend
 $thumb = new \PHPThumb\GD('/path/to/image.jpg');
+
+// Imagick backend
+// $thumb = new \PHPThumb\Imagick('/path/to/image.jpg');
 ```
 
 The constructor will:
 
-1. Verify that the file exists.
-2. Detect the format via `getimagesize()`.
-3. Verify that your GD build supports that format.
+1. Verify that the file exists (or that the URL is well-formed).
+2. Detect the format (via `getimagesize()` for local files, `finfo` for some Imagick paths, etc.).
+3. Verify that the chosen backend supports that format.
 4. Load the image into memory.
 
 Any failure throws an exception, so wrap construction in a `try/catch`:
@@ -44,9 +59,11 @@ try {
 }
 ```
 
+If you instantiate the wrong backend for your environment (e.g. `\PHPThumb\Imagick` when `ext-imagick` is not loaded), the constructor will throw a `\RuntimeException` explaining what's missing.
+
 ## Loading From a Binary String
 
-If you have raw image bytes (e.g. from a database or `file_get_contents()`), pass them directly as the filename argument. The library detects this case automatically via the `STRING` format:
+If you have raw image bytes (e.g. from a database or `file_get_contents()`), pass them directly as the filename argument to the GD backend:
 
 ```php
 <?php
@@ -57,7 +74,9 @@ $thumb->resize(200, 200);
 $thumb->show();
 ```
 
-> **Note:** Loading directly from a URL is **not** supported. Fetch the bytes yourself first (e.g. via `file_get_contents()` or `curl`) and pass the resulting string in.
+> **Note:** Loading directly from a binary string is **only supported by the GD backend** today. The Imagick backend requires a file path or a URL it can resolve. Fetch the bytes yourself and write them to a temp file, or use the URL form below.
+
+> **Note:** Loading directly from a URL is **not** supported by `file_get_contents()`-style calls. Both backends accept URLs as the filename argument — they internally handle remote fetches differently (GD uses `getimagesize()` + `imagecreatefrom*()`, Imagick uses `Imagick::readImage()`).
 
 ## Plugins
 
@@ -77,7 +96,7 @@ $thumb = new GD('logo.png', [], [
 $thumb->resize(400, 0)->show();
 ```
 
-See [[Plugins]] for the bundled plugin documentation, and [[Plugin Development]] to write your own.
+The same plugin list works with `\PHPThumb\Imagick` — plugins dispatch internally based on the active backend. See [[Plugins]] for the bundled plugin list.
 
 ## Options
 
@@ -91,11 +110,13 @@ $options = [
 ];
 
 $thumb = new \PHPThumb\GD('/path/to/image.jpg', $options);
+// or
+// $thumb = new \PHPThumb\Imagick('/path/to/image.jpg', $options);
 ```
 
-Only the keys you supply are overridden — defaults are kept for everything else. Options are **per-instance** and do not persist between `GD` objects.
+Only the keys you supply are overridden — defaults are kept for everything else. Options are **per-instance** and do not persist between PHPThumb objects.
 
-The full list of options lives on the [[Configuration]] page.
+The full list of options lives on the [[Configuration]] page. Most options are honored identically by both backends; the few that differ are noted there.
 
 ## Next Steps
 
