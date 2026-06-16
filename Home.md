@@ -1,6 +1,13 @@
 # Welcome
 
-This wiki is the end-user documentation for the **PHP Thumb** library — a lightweight, chainable image manipulation library for PHP 8.2+, built on top of the GD extension.
+This wiki is the end-user documentation for the **PHP Thumb** library — a lightweight, chainable image manipulation library for PHP 8.2+.
+
+PHP Thumb ships with **two interchangeable backends** sharing an identical fluent API:
+
+* **`PHPThumb\GD`** — built on the GD extension
+* **`PHPThumb\Imagick`** — built on the PECL Imagick extension (ImageMagick)
+
+Choose your backend at the `use` statement / `new` line and the rest of your code stays the same. Plugins, options, and method signatures are unified across both backends.
 
 If you find the documentation unclear or incomplete, please open an issue or start a thread in [Discussions](https://github.com/PHPThumb/PHPThumb/discussions).
 
@@ -10,12 +17,14 @@ If you find the documentation unclear or incomplete, please open an issue or sta
 * [[Getting Started]]
 * [[Basic Usage]]
 * [[Configuration]]
+* [[Backends]] — choosing between GD and Imagick
 * [[GD API]]
+* [[Imagick API]]
 
 ## Plugins
 
 * [[Plugins Home|Plugins]]
-* [[Plugins - GD Reflection|Plugins - GD Reflection]]
+* [[Plugins - Reflection|Plugins - Reflection]]
 * [[Plugins - Trim|Plugins - Trim]]
 * [[Plugins - Watermark|Plugins - Watermark]]
 * [[Plugin Development]]
