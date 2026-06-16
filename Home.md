@@ -21,6 +21,7 @@ If you find the documentation unclear or incomplete, please open an issue or sta
 * [[GD API]]
 * [[Imagick API]]
 * [[Tests]]
+* [[Troubleshooting]]
 
 ## Plugins
 
