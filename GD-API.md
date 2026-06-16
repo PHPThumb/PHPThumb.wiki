@@ -1,6 +1,8 @@
 # GD API Reference
 
-This page documents the public API of the `\PHPThumb\GD` class. For usage examples see [[Basic Usage]].
+This page documents the public API of the `\PHPThumb\GD` class. The `\PHPThumb\Imagick` class shares the same surface; see [[Imagick API]] for Imagick-specific notes.
+
+For usage examples see [[Basic Usage]].
 
 ## Constructor
 
@@ -8,11 +10,11 @@ This page documents the public API of the `\PHPThumb\GD` class. For usage exampl
 public function __construct(string $file_name, array $options = [], array $plugins = [])
 ```
 
-* `$file_name` — absolute path to a local image, or a binary string of image bytes.
+* `$file_name` — absolute path to a local image, a binary string of image bytes (auto-detected via the `STRING` format), or a URL.
 * `$options`   — associative array of [[Configuration|library options]].
 * `$plugins`   — list of `\PHPThumb\PluginInterface` instances to run on `show()`/`save()`.
 
-Throws `\Exception` if the file doesn't exist, the format can't be detected, or GD doesn't support the format.
+Throws `\RuntimeException` if `ext-gd` is not loaded, `\Exception` if the file doesn't exist, the format can't be detected, or GD doesn't support the format.
 
 ## Manipulation Methods
 
@@ -82,7 +84,7 @@ Most internal state is exposed via typed accessors, primarily so plugins can rea
 | --------------------------------------- | --------------------------------------- | ---------------------- |
 | `getFileName(): string`                 | `setFileName(string): GD`               | Image path             |
 | `getFormat(): string`                   | `setFormat(string): GD`                 | `AVIF`/`GIF`/`JPEG`/…  |
-| `getIsRemoteImage(): bool`              | —                                       | Always `false`         |
+| `getIsRemoteImage(): bool`              | —                                       | `true` if the image was loaded from a URL, `false` otherwise |
 | `getCurrentDimensions(): array`         | `setCurrentDimensions(array): GD`       | `['width' => …, 'height' => …]` |
 | `getNewDimensions(): array`             | `setNewDimensions(array): GD`           | Calculated target dims |
 | `getMaxWidth(): int`                    | `setMaxWidth(int): GD`                  | Max width              |
