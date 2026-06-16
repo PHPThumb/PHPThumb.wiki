@@ -6,6 +6,8 @@ The original image all these examples use:
 
 ![original](https://github.com/PHPThumb/PHPThumb/blob/master/examples/test.jpg)
 
+Every example below shows **both** the GD and Imagick forms. The two are interchangeable; pick whichever backend matches your environment (see [[Backends]] for guidance).
+
 ## Showing vs Saving
 
 After manipulating an image, you can either output it directly to the browser with `show()` or write it to disk with `save()`.
@@ -27,7 +29,10 @@ Create a thumbnail that fits inside a 100×100 pixel box:
 require_once __DIR__ . '/vendor/autoload.php';
 
 try {
+    // GD backend
     $thumb = new \PHPThumb\GD('/path/to/image.jpg');
+    // Imagick backend
+    // $thumb = new \PHPThumb\Imagick('/path/to/image.jpg');
 } catch (\Exception $e) {
     // handle error here however you'd like
 }
@@ -51,6 +56,8 @@ Scale uniformly by a percentage:
 require_once __DIR__ . '/vendor/autoload.php';
 
 $thumb = new \PHPThumb\GD('/path/to/image.jpg');
+// or: $thumb = new \PHPThumb\Imagick('/path/to/image.jpg');
+
 $thumb->resizePercent(50);
 $thumb->show();
 ```
@@ -68,6 +75,8 @@ When you need uniformly-sized thumbnails regardless of source aspect ratio, use 
 require_once __DIR__ . '/vendor/autoload.php';
 
 $thumb = new \PHPThumb\GD('/path/to/image.jpg');
+// or: $thumb = new \PHPThumb\Imagick('/path/to/image.jpg');
+
 $thumb->adaptiveResize(175, 175);
 $thumb->show();
 ```
@@ -76,7 +85,7 @@ Result:
 
 ![adaptive 175x175](https://github.com/PHPThumb/PHPThumb/blob/master/examples/images/test-175x175-adaptive.jpg)
 
-For finer control over where the crop happens, see [[GD API#adaptiveResizePercent|`adaptiveResizePercent()`]] and [[GD API#adaptiveResizeQuadrant|`adaptiveResizeQuadrant()`]].
+For finer control over where the crop happens, see [[GD API#adaptiveResizePercent|`adaptiveResizePercent()`]] (or the Imagick equivalent on [[Imagick API]]).
 
 ## Cropping
 
@@ -89,6 +98,8 @@ Two built-in crop methods: from the center of the image, or from explicit coordi
 require_once __DIR__ . '/vendor/autoload.php';
 
 $thumb = new \PHPThumb\GD('/path/to/image.jpg');
+// or: $thumb = new \PHPThumb\Imagick('/path/to/image.jpg');
+
 $thumb->cropFromCenter(200, 100);
 $thumb->show();
 ```
@@ -116,6 +127,8 @@ Provide starting x/y coordinates plus width and height:
 require_once __DIR__ . '/vendor/autoload.php';
 
 $thumb = new \PHPThumb\GD('/path/to/image.jpg');
+// or: $thumb = new \PHPThumb\Imagick('/path/to/image.jpg');
+
 $thumb->crop(100, 100, 300, 200);
 $thumb->show();
 ```
@@ -128,7 +141,7 @@ All crop methods clamp gracefully: if your coordinates or dimensions extend past
 
 ## Rotating Images
 
-> Some GD builds don't include `imagerotate()` (notably the system GD on some Linux distributions). If rotation isn't available, an exception is thrown.
+> Some GD builds don't include `imagerotate()` (notably the system GD on some Linux distributions). If rotation isn't available on the GD backend, an exception is thrown. The Imagick backend does not have this limitation.
 
 ### 90 Degree Rotations
 
@@ -139,6 +152,8 @@ The quickest way to rotate an image:
 require_once __DIR__ . '/vendor/autoload.php';
 
 $thumb = new \PHPThumb\GD('/path/to/image.jpg');
+// or: $thumb = new \PHPThumb\Imagick('/path/to/image.jpg');
+
 $thumb->rotateImage('CW');   // or 'CCW'
 $thumb->show();
 ```
@@ -156,6 +171,8 @@ For any other angle:
 require_once __DIR__ . '/vendor/autoload.php';
 
 $thumb = new \PHPThumb\GD('/path/to/image.jpg');
+// or: $thumb = new \PHPThumb\Imagick('/path/to/image.jpg');
+
 $thumb->rotateImageNDegrees(180);
 $thumb->show();
 ```
@@ -163,6 +180,8 @@ $thumb->show();
 Result:
 
 ![rotate 180](https://github.com/PHPThumb/PHPThumb/blob/master/examples/images/test-rotate-180.jpg)
+
+If you're on the GD backend and getting black triangles in the corners of your rotated image, switching to the Imagick backend is the cleanest fix — see [[Troubleshooting#image-rotation-produces-black-borders]].
 
 ## Saving Images
 
@@ -173,6 +192,8 @@ Pass the full absolute path to `save()`:
 require_once __DIR__ . '/vendor/autoload.php';
 
 $thumb = new \PHPThumb\GD('/path/to/image.jpg');
+// or: $thumb = new \PHPThumb\Imagick('/path/to/image.jpg');
+
 // ... do your manipulations ...
 $thumb->save('/path/to/new_image.jpg');
 ```
@@ -183,7 +204,10 @@ You can also convert to a different format by passing it as the second argument:
 $thumb->save('/path/to/new_image.png', 'PNG');
 ```
 
-Valid formats are: `AVIF`, `GIF`, `JPEG` (or `JPG`), `PNG`, `WEBP`.
+Valid formats depend on your backend:
+
+* **GD**: `AVIF`, `GIF`, `JPEG` (or `JPG`), `PNG`, `WEBP`
+* **Imagick**: the formats listed above plus `BMP`, `HEIC`, `TIFF`, and any other format your local ImageMagick build supports. The GD `save()` validates against a fixed list; Imagick passes the format through to ImageMagick, which will throw if it doesn't recognize it.
 
 > **Heads up:** Converting from an alpha-capable format (PNG, WEBP) to one that doesn't support transparency (JPEG) may produce odd black matting. Flatten or pad onto a solid background first if that's an issue.
 
@@ -206,6 +230,7 @@ if ($fileName === null || !file_exists($fileName)) {
 
 try {
     $thumb = new \PHPThumb\GD($fileName);
+    // or: $thumb = new \PHPThumb\Imagick($fileName);
 } catch (\Exception $e) {
     http_response_code(500);
     exit;
@@ -241,4 +266,4 @@ $thumb = new \PHPThumb\GD('/path/to/image.jpg');
 $thumb->resize(150, 200)->cropFromCenter(100)->show();
 ```
 
-Much tidier.
+Much tidier. The same chain works on `\PHPThumb\Imagick`.
