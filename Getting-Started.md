@@ -120,4 +120,6 @@ The full list of options lives on the [[Configuration]] page. Most options are h
 
 ## Next Steps
 
-Head over to [[Basic Usage]] for hands-on examples of resizing, cropping, rotating, and saving.
+## Next Steps
+
+Head over to [[Basic Usage]] for hands-on examples of resizing, cropping, rotating, and saving. The full set of runnable scripts lives in [[Examples]], and the [[Tests]] page documents how to run the dual backend test suites.
