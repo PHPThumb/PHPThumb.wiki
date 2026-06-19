@@ -183,6 +183,36 @@ Result:
 
 If you're on the GD backend and getting black triangles in the corners of your rotated image, switching to the Imagick backend is the cleanest fix — see [[Troubleshooting#image-rotation-produces-black-borders]].
 
+### Auto-Orienting Phone Photos
+
+Phone cameras often store images in their sensor's natural orientation and embed an EXIF tag indicating the rotation. Without correction, these appear sideways on the web. `autoOrient()` reads the tag and rotates/mirrors the image to match:
+
+```php
+$thumb = new \PHPThumb\GD('/path/to/phone-photo.jpg');
+$thumb->autoOrient()->resize(800, 0)->show();
+```
+
+The method is a no-op when no orientation tag is present (e.g. PNG, AVIF, or images that have already been oriented). It runs gracefully whether or not `ext-exif` is loaded on the GD backend; on the Imagick backend the rotation is handled natively.
+
+## Adding Borders and Text
+
+For a quick "framed caption" effect:
+
+```php
+$thumb = new \PHPThumb\GD('/path/to/photo.jpg');
+$thumb->resize(800, 0)
+      ->sharpen()
+      ->border(4, '#000000')
+      ->text('© Acme', 'bottom-right', [
+          'size'  => 14,
+          'color' => '#FFFFFF',
+          'shadow' => ['enabled' => true],
+      ])
+      ->show();
+```
+
+See [[GD API#text-overlay|text overlay]] for the full options surface.
+
 ## Saving Images
 
 Pass the full absolute path to `save()`:
