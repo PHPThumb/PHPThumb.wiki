@@ -46,6 +46,10 @@ Only the keys you provide are overridden — everything else keeps its default. 
 | `preserveTransparency`  | `bool`          | `true`               | ✅ | ⚠️      | Preserve transparency in GIF and WebP. GD-only; Imagick has no equivalent option.                    |
 | `transparencyMaskColor` | `array`         | `[0, 0, 0]`          | ✅ | ⚠️      | RGB color used for the GIF transparency mask. GD-only; Imagick has no equivalent option.             |
 | `interlace`             | `bool\|null`    | `null`               | ✅ | ❌      | `true` enables interlaced/progressive output, `false` disables it, `null` uses the backend's default. **GD-only** — the Imagick backend always uses the format's default interlacing. |
+| `sharpenAmount`           | `int`           | `50`                  | ✅ | ✅      | Default strength passed to `sharpen()` when called without an argument. Used internally by `sharpen()`; setting this option does not by itself apply sharpening to the image. |
+| `textFont`                | `string\|null`  | `null`                | ✅ | ✅      | Default TTF font path used by `text()` when the per-call `options.font` is not provided. On Imagick this can also be a built-in font name (e.g. `"Courier"`). |
+| `textDefaultSize`         | `int`           | `12`                  | ✅ | ✅      | Default font size used by `text()` when the per-call `options.size` is not provided. |
+
 
 If you write code that needs to run against both backends, stick to the options marked ✅ — the others will be silently ignored on the backend that doesn't honor them.
 
