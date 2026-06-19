@@ -1,6 +1,64 @@
 [Release Notes](https://github.com/PHPThumb/PHPThumb/releases)
 
 ***
+# 2.5.0 — Feature expansion
+
+This release adds a broad set of new manipulation methods to both `\PHPThumb\GD` and `\PHPThumb\Imagick`. Every new method is available on both backends and follows the existing fluent-returns-`$this` convention. No existing methods were renamed, removed, or changed.
+
+## New methods
+
+| Method | GD | Imagick | Description |
+| ------ | -- | ------- | ----------- |
+| `autoOrient()` | ✅ | ✅ | Auto-rotate based on EXIF orientation |
+| `flip(string $direction = 'horizontal')` | ✅ | ✅ | Mirror horizontally, vertically, or both |
+| `gamma(float $correction)` | ✅ | ✅ | Apply output gamma correction |
+| `sharpen(int $amount = 50)` | ✅ | ✅ | Unsharp-mask style sharpening |
+| `border(int $thickness, array\|string $color = [0, 0, 0])` | ✅ | ✅ | Add a solid-color frame |
+| `text(string $text, string $position = 'bottom-right', array $options = [])` | ✅ | ✅ | Render text with font/color/size/alignment/shadow/stroke/background |
+| `grayscale()` | ✅ | ✅ | Convenience: desaturate |
+| `brightness(int $level)` | ✅ | ✅ | Convenience: brightness adjust |
+| `contrast(int $level)` | ✅ | ✅ | Convenience: contrast adjust |
+| `blur(int\|float $amount = 1)` | ✅ | ✅ | Convenience: Gaussian blur |
+| `pixelate(int $blockSize = 10)` | ✅ | ✅ | Convenience: pixelate effect |
+| `edgeDetect()` | ✅ | ✅ | Convenience: edge-detect filter |
+| `emboss()` | ✅ | ✅ | Convenience: emboss filter |
+| `smooth(int $level = 1)` | ✅ | ✅ | Convenience: smoothing pass |
+
+The convenience wrappers are thin aliases over `imageFilter()` for the GD backend and the corresponding Imagick methods for the Imagick backend — they exist to make chainable, discoverable code without forcing callers to remember the IMG_FILTER_* vs Imagick::FILTER_* constant split.
+
+## New default option keys
+
+The default `getOptions()` array on both backends now includes:
+
+* `sharpenAmount` (int, default `50`) — strength passed to `sharpen()` when called without an argument.
+* `textFont` (string|null, default `null`) — default TTF path used by `text()` when no per-call font is given.
+* `textDefaultSize` (int, default `12`) — fallback font size for `text()`.
+
+These are additive — no existing key was renamed or removed. Code that does strict equality on `getOptions()` output (i.e. test assertions) will need to be updated to include the new keys.
+
+## Examples
+
+Nine new examples added under `examples/`:
+
+* `auto_orient.php`
+* `flip_horizontal.php` / `flip_vertical.php`
+* `sharpen.php`
+* `gamma.php`
+* `border.php`
+* `text_basic.php` / `text_styled.php`
+* `advanced_filters.php`
+
+Each follows the existing `$backend` switch pattern and works with both backends.
+
+## Tests
+
+A new `GDAdvancedTest.php` and a parallel `ImagickAdvancedTest.php` cover the new methods. Both classes mirror each other (so each feature is exercised on both backends) and follow the existing skip semantics for Imagick.
+
+## Migration from 2.4
+
+There are **no breaking changes**. Code written against 2.4 continues to work unchanged on 2.5. The only adjustment required is updating strict `getOptions()` equality checks in tests.
+
+***
 
 # 2.4.0 — Imagick backend
 
