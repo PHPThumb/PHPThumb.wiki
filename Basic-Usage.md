@@ -183,7 +183,7 @@ Result:
 
 If you're on the GD backend and getting black triangles in the corners of your rotated image, switching to the Imagick backend is the cleanest fix — see [[Troubleshooting#image-rotation-produces-black-borders]].
 
-### Auto-Orienting Phone Photos
+## Auto-Orienting Phone Photos
 
 Phone cameras often store images in their sensor's natural orientation and embed an EXIF tag indicating the rotation. Without correction, these appear sideways on the web. `autoOrient()` reads the tag and rotates/mirrors the image to match:
 
