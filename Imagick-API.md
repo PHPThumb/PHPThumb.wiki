@@ -62,6 +62,117 @@ Wraps `Imagick::filter()`. Up to four filter-specific arguments can be passed. U
 
 The Imagick filter constants mirror the GD ones (`Imagick::FILTER_*` instead of `IMG_FILTER_*`) but the numeric values line up, so most GD-style filter code works without modification. See the [PHP manual for Imagick::filter](https://www.php.net/manual/en/imagick.filter.php) for the full list.
 
+### Orientation
+
+#### `autoOrient(): Imagick`
+Calls `Imagick::autoOrient()` to rotate/mirror the image based on its EXIF orientation tag. The Imagick extension handles this natively without needing `ext-exif` separately. The current dimensions are refreshed after the operation.
+
+```php
+$thumb = new \PHPThumb\Imagick('phone.heic');
+$thumb->autoOrient()->resize(800, 0)->show();
+```
+
+### Flip
+
+#### `flip(string $direction = 'horizontal'): Imagick`
+Mirrors the image using `Imagick::flopImage()` (horizontal), `Imagick::flipImage()` (vertical), or both.
+
+* `'horizontal'` (alias `'h'`, `'lr'`) — default
+* `'vertical'` (alias `'v'`, `'tb'`)
+* `'both'` (alias `'hv'`)
+
+Throws `\InvalidArgumentException` for unknown directions.
+
+```php
+$thumb->flip();             // horizontal
+$thumb->flip('vertical');   // upside-down
+$thumb->flip('both');       // 180° equivalent
+```
+
+### Gamma Correction
+
+#### `gamma(float $correction): Imagick`
+Adjusts the output gamma via `Imagick::gammaImage()`. Values < 1 darken, > 1 brighten. Realistic sRGB adjustment is in the `0.5`–`2.0` range.
+
+```php
+$thumb->gamma(1.5);   // brighten
+$thumb->gamma(0.7);   // darken
+```
+
+### Sharpen
+
+#### `sharpen(int $amount = 50): Imagick`
+Sharpens via `Imagick::sharpenImage()`. `$amount` (0–100) is mapped to a Gaussian sigma in `[0, 2]` (sigma = amount / 100 × 2). A radius of `1.0` is used. Calls with `$amount === 0` are skipped (no-op).
+
+```php
+$thumb->sharpen();      // default 50 → sigma ~1.0
+$thumb->sharpen(80);    // sigma ~1.6
+```
+
+### Border
+
+#### `border(int $thickness, array|string $color = [0, 0, 0]): Imagick`
+Adds a solid-color frame of `$thickness` pixels. Internally builds a fresh `\Imagick` canvas filled with the border color and composites the original in the center. Dimensions grow by `2 * $thickness` in both axes.
+
+```php
+$thumb->border(10);                  // 10px black frame
+$thumb->border(4, '#FFFFFF');        // 4px white frame
+$thumb->border(2, [200, 200, 200]);  // 2px light-grey frame
+```
+
+### Text Overlay
+
+#### `text(string $text, string $position = 'bottom-right', array $options = []): Imagick`
+Renders `$text` onto the image using `ImagickDraw`.
+
+**Position keywords** — same 9-grid + aliases as the GD backend (see [[GD API#text-overlay|text overlay]]).
+
+**Options** — same as the GD backend, with the following Imagick-specific notes:
+
+* `font` accepts both TTF paths and Imagick built-in font names (`'Courier'`, `'Helvetica'`, `'Times'`, etc.). Built-in fonts cannot be stroked reliably — pass a TTF if you need stroke.
+* `size` is in pixels (matches Imagick's `setFontSize()` semantics).
+
+```php
+// Built-in font, simple caption
+$thumb->text('© Acme', 'bottom-right', [
+    'size'   => 14,
+    'color'  => '#FFFFFF',
+    'shadow' => ['enabled' => true],
+]);
+
+// TTF with stroke and background pill
+$thumb->text('SALE', 'center', [
+    'font'  => '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',
+    'size'  => 48,
+    'color' => '#FF0000',
+    'stroke' => ['enabled' => true, 'color' => '#FFFFFF', 'width' => 2],
+    'background' => ['enabled' => true, 'color' => '#000000', 'padding' => 12, 'alpha' => 75],
+]);
+```
+
+### Advanced Filter Wrappers
+
+These are chainable, cross-backend convenience wrappers. The Imagick backend uses native Imagick methods rather than `Imagick::filter()` where appropriate.
+
+| Method | Underlying Imagick method |
+|--------|---------------------------|
+| `grayscale(): Imagick` | `setImageColorspace(Imagick::COLORSPACE_GRAY)` |
+| `brightness(int $level): Imagick` | `modulateImage(100 + $level, 100, 100)` |
+| `contrast(int $level): Imagick` | `contrastImage($level)` |
+| `blur(int\|float $amount = 1): Imagick` | `gaussianBlurImage(0, $amount)` |
+| `pixelate(int $blockSize = 10): Imagick` | scale-down + scale-up via `scaleImage()` |
+| `edgeDetect(): Imagick` | `edgeImage(1)` |
+| `emboss(): Imagick` | `embossImage(0, 1)` |
+| `smooth(int $level = 1): Imagick` | `gaussianBlurImage($level, 1)` |
+
+```php
+$thumb->grayscale()->smooth(3);
+$thumb->pixelate(8);
+$thumb->edgeDetect()->contrast(-20);
+```
+
+For Imagick-specific magic not covered by the wrappers (e.g. `sepiaToneImage()`, `oilPaintImage()`, `vignetteImage()`), call the underlying `\Imagick` methods directly through `getOldImage()`.
+
 ### Pad
 
 #### `pad(int $width, int $height, array $color = [255, 255, 255]): Imagick`
