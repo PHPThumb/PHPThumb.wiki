@@ -1,5 +1,7 @@
 # Welcome
 
+![original](https://github.com/PHPThumb/PHPThumb/blob/master/examples/images/PHPThumb_logo.webp)
+
 This wiki is the end-user documentation for the **PHP Thumb** library — a lightweight, chainable image manipulation library for PHP 8.2+.
 
 PHP Thumb ships with **two interchangeable backends** sharing an identical fluent API:
