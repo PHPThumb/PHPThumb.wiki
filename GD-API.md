@@ -69,6 +69,21 @@ Reads the EXIF orientation tag from JPEG/TIFF/HEIC inputs and rotates/mirrors th
 
 Throws no exceptions — all failures degrade to a no-op. The Imagick equivalent uses `Imagick::autoOrient()`, which is built into the extension.
 
+Handles all eight EXIF orientation cases:
+
+| Tag | Operation |
+|-----|-----------|
+| 1 | (none) |
+| 2 | mirror horizontal |
+| 3 | rotate 180° |
+| 4 | mirror vertical |
+| 5 | mirror horizontal + rotate 270° CW |
+| 6 | rotate 90° CW |
+| 7 | mirror horizontal + rotate 90° CW |
+| 8 | rotate 270° CW |
+
+Idempotent — calling twice never double-rotates.
+
 ```php
 $thumb = new \PHPThumb\GD('phone.jpg');
 $thumb->autoOrient()->resize(800, 0)->show();
