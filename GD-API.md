@@ -58,6 +58,153 @@ Wraps GD's `imagefilter()`. Up to four filter-specific arguments can be passed. 
 
 Supported filters include `IMG_FILTER_GRAYSCALE`, `IMG_FILTER_NEGATE`, `IMG_FILTER_BRIGHTNESS`, `IMG_FILTER_CONTRAST`, `IMG_FILTER_COLORIZE`, `IMG_FILTER_EDGEDETECT`, `IMG_FILTER_EMBOSS`, `IMG_FILTER_GAUSSIAN_BLUR`, `IMG_FILTER_SELECTIVE_BLUR`, `IMG_FILTER_MEAN_REMOVAL`, `IMG_FILTER_SMOOTH`, `IMG_FILTER_PIXELATE`, etc. See the [PHP manual](https://www.php.net/manual/en/function.imagefilter.php) for the complete list.
 
+### Orientation
+
+#### `autoOrient(): GD`
+Reads the EXIF orientation tag from JPEG/TIFF/HEIC inputs and rotates/mirrors the image so it displays upright. No-op if:
+
+* `ext-exif` is not loaded
+* The image has no EXIF block
+* The orientation tag is `1` (normal) or absent
+
+Throws no exceptions — all failures degrade to a no-op. The Imagick equivalent uses `Imagick::autoOrient()`, which is built into the extension.
+
+```php
+$thumb = new \PHPThumb\GD('phone.jpg');
+$thumb->autoOrient()->resize(800, 0)->show();
+```
+
+### Flip
+
+#### `flip(string $direction = 'horizontal'): GD`
+Mirrors the image. `$direction` is one of:
+
+* `'horizontal'` (alias `'h'`, `'lr'`) — mirror left ↔ right (default)
+* `'vertical'` (alias `'v'`, `'tb'`) — mirror top ↔ bottom
+* `'both'` (alias `'hv'`) — mirror both axes (equivalent to 180° rotation)
+
+Throws `\InvalidArgumentException` for unknown directions. Throws `\RuntimeException` if `imageflip()` is not available (very old GD builds).
+
+```php
+$thumb->flip();             // horizontal
+$thumb->flip('vertical');   // upside-down
+$thumb->flip('both');       // 180° equivalent
+```
+
+### Gamma Correction
+
+#### `gamma(float $correction): GD`
+Adjusts the output gamma via `imagegammacorrect()`. Input gamma is assumed to be `1.0` (sRGB). Values < 1 darken the image, > 1 brighten. Realistic sRGB adjustment is in the `0.5`–`2.0` range.
+
+```php
+$thumb->gamma(1.5);   // brighten
+$thumb->gamma(0.7);   // darken
+```
+
+### Sharpen
+
+#### `sharpen(int $amount = 50): GD`
+Sharpens the image using an unsharp-mask style 3×3 convolution. `$amount` ranges from `0` (no sharpening) to `100` (strong sharpening). The default `50` produces a moderate, perceptually pleasant result.
+
+```php
+$thumb->sharpen();      // default 50
+$thumb->sharpen(80);    // aggressive
+```
+
+### Border
+
+#### `border(int $thickness, array|string $color = [0, 0, 0]): GD`
+Adds a solid-color frame of `$thickness` pixels around the image. `$color` may be an `[r, g, b]` array or a hex string (`'#FF8800'`, with or without the leading `#`).
+
+The image dimensions grow by `2 * $thickness` in both axes. Alpha is preserved for PNG sources.
+
+```php
+$thumb->border(10);                  // 10px black frame
+$thumb->border(4, '#FFFFFF');        // 4px white frame
+$thumb->border(2, [200, 200, 200]);  // 2px light-grey frame
+```
+
+### Text Overlay
+
+#### `text(string $text, string $position = 'bottom-right', array $options = []): GD`
+Renders `$text` onto the image.
+
+**Position keywords** (9-grid + aliases):
+
+| String | Anchor |
+|--------|--------|
+| `'top-left'`, `'northwest'` | upper-left corner |
+| `'top'`, `'north'`, `'top-center'` | top-center |
+| `'top-right'`, `'northeast'` | upper-right corner |
+| `'left'`, `'west'`, `'center-left'` | left-center |
+| `'center'` | center |
+| `'right'`, `'east'`, `'center-right'` | right-center |
+| `'bottom-left'`, `'southwest'` | lower-left corner |
+| `'bottom'`, `'south'`, `'bottom-center'` | bottom-center |
+| `'bottom-right'`, `'southeast'` | lower-right corner |
+
+**Options:**
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| `size` | `int` | `12` | Font size in points |
+| `color` | `string\|array` | `'#FFFFFF'` | Hex string or `[r, g, b]` |
+| `font` | `string\|null` | `null` | Path to TTF file. If `null` or `imagettftext()` is unavailable, falls back to GD built-in fonts |
+| `angle` | `float` | `0` | Rotation in degrees |
+| `offsetX` | `int` | `10` | Padding from horizontal anchor |
+| `offsetY` | `int` | `10` | Padding from vertical anchor |
+| `align` | `string` | `'center'` | `'left'` / `'center'` / `'right'` per-line horizontal alignment |
+| `alpha` | `int` | `100` | Text opacity (0–100) |
+| `shadow` | `array` | `['enabled' => false]` | Drop shadow: keys `enabled`, `color`, `offsetX`, `offsetY`, `blur` |
+| `stroke` | `array` | `['enabled' => false]` | Outline: keys `enabled`, `color`, `width`. **Requires a TTF font** (`imagettftext()` performs stroke internally). |
+| `background` | `array` | `['enabled' => false]` | Background pill: keys `enabled`, `color`, `padding`, `alpha` |
+
+```php
+// Simple caption
+$thumb->text('© 2025 Acme', 'bottom-right', [
+    'size'  => 14,
+    'color' => '#FFFFFF',
+    'shadow' => ['enabled' => true],
+]);
+
+// TTF + stroke
+$thumb->text('Brand', 'top-left', [
+    'font'   => '/path/to/brand.ttf',
+    'size'   => 36,
+    'color'  => '#222222',
+    'stroke' => ['enabled' => true, 'color' => '#FFFFFF', 'width' => 2],
+]);
+```
+
+### Advanced Filter Wrappers
+
+These thin wrappers around `imageFilter()` make chainable, discoverable code without forcing callers to remember the `IMG_FILTER_*` constant names.
+
+| Method | GD constant | Notes |
+|--------|-------------|-------|
+| `grayscale(): GD` | `IMG_FILTER_GRAYSCALE` | |
+| `brightness(int $level): GD` | `IMG_FILTER_BRIGHTNESS` | `$level` range -255..255 |
+| `contrast(int $level): GD` | `IMG_FILTER_CONTRAST` | `$level` range -100..100 |
+| `blur(int $amount = 1): GD` | `IMG_FILTER_GAUSSIAN_BLUR` | `$amount` is forwarded to `imagefilter()` |
+| `pixelate(int $blockSize = 10): GD` | `IMG_FILTER_PIXELATE` | |
+| `edgeDetect(): GD` | `IMG_FILTER_EDGEDETECT` | |
+| `emboss(): GD` | `IMG_FILTER_EMBOSS` | |
+| `smooth(int $level = 1): GD` | `IMG_FILTER_SMOOTH` | `$level` range -10..10 |
+
+```php
+// Muted preview: desaturate + soften
+$thumb->grayscale()->smooth(3);
+
+// "Incognito mode" blur for previews
+$thumb->pixelate(8);
+
+// Dramatic edge-detected poster
+$thumb->edgeDetect()->contrast(-20);
+```
+
+For GD-specific magic not covered by the wrappers (e.g. `IMG_FILTER_MEAN_REMOVAL`, `IMG_FILTER_COLORIZE`), call `imageFilter()` directly with the native constant.
+
+
 ### Pad
 
 #### `pad(int $width, int $height, array $color = [255, 255, 255]): GD`
