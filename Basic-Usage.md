@@ -4,7 +4,7 @@ A quick note before we get started: the image used in these examples is not mine
 
 The original image all these examples use:
 
-![original](https://github.com/PHPThumb/PHPThumb/blob/master/examples/test.jpg)
+![original](https://github.com/PHPThumb/PHPThumb/blob/master/examples/images/test.jpg)
 
 Every example below shows **both** the GD and Imagick forms. The two are interchangeable; pick whichever backend matches your environment (see [[Backends]] for guidance).
 
