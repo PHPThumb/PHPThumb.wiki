@@ -38,21 +38,21 @@ These are additive — no existing key was renamed or removed. Code that does st
 
 ## Examples
 
-Nine new examples added under `examples/`:
+Thirteen new [examples](https://github.com/PHPThumb/PHPThumb/wiki/Examples) added under `examples/`:
 
 * `auto_orient.php`
-* `flip_horizontal.php` / `flip_vertical.php`
+* `flip_horizontal.php` / `flip_vertical.php` / `flip_both.php`
 * `sharpen.php`
 * `gamma.php`
-* `border.php`
-* `text_basic.php` / `text_styled.php`
-* `advanced_filters.php`
+* `border.php` / `border_thick.php`
+* `text_basic.php` / `text_styled.php` / `text_multiline.php`
+* `advanced_filters.php` / `filter_incantations.php`
 
 Each follows the existing `$backend` switch pattern and works with both backends.
 
 ## Tests
 
-A new `GDAdvancedTest.php` and a parallel `ImagickAdvancedTest.php` cover the new methods. Both classes mirror each other (so each feature is exercised on both backends) and follow the existing skip semantics for Imagick.
+New `GD*.php` and a parallel `Imagick*.php` cover the new methods. Both classes mirror each other (so each feature is exercised on both backends) and follow the existing skip semantics for Imagick.
 
 ## Migration from 2.4
 
