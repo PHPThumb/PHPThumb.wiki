@@ -1,6 +1,6 @@
 # Examples
 
-The `examples/` directory contains 16 runnable PHP scripts that demonstrate each piece of the library. Most work with **both** `\PHPThumb\GD` and `\PHPThumb\Imagick`; two are GD-only for reasons explained in **GD-only examples** below.
+The `examples/` directory contains **29 runnable PHP scripts** that demonstrate each piece of the library. Most work with **both** `\PHPThumb\GD` and `\PHPThumb\Imagick`; two are GD-only for reasons explained in **GD-only examples** below. The 13 examples added in 2.5.0 are flagged with ✨ in the table.
 
 ## Running the Examples
 
@@ -28,24 +28,69 @@ See [[Backends]] for guidance on which to pick. Plugins auto-dispatch internally
 
 ## The Examples
 
+### Cropping
+
 | File | What it shows | Backend |
 | ---- | ------------- | ------- |
 | `crop_basic.php` | Crop from explicit `x, y, width, height` | Either |
 | `crop_basic_fromstring.php` | Load raw bytes, manipulate, emit both debug view and a `data:` URI | **GD only** ⚠️ |
 | `crop_fromcenter.php` | Center-crop to a fixed `width × height` | Either |
 | `crop_pad.php` | Pad onto a colored canvas (`[192, 212, 45]`) | Either |
-| `image_filter.php` | Built-in image filter (`IMG_FILTER_COLORIZE`) | **GD only** ⚠️ |
-| `reflection.php` | Bundled `Reflection` plugin in front of `adaptiveResize()` | Either |
-| `remote_image_resize.php` | Load directly from a URL, then resize | Either |
-| `resize_adaptive.php` | Cover a target box, then crop the overflow from the center | Either |
-| `resize_adaptive_quadrant.php` | Adaptive resize anchored to a specific quadrant (T/B/L/R/C) | Either |
+
+### Resizing & Rotating
+
+| File | What it shows | Backend |
+| ---- | ------------- | ------- |
 | `resize_basic.php` | Best-fit resize into a fixed box | Either |
 | `resize_percentage.php` | Uniform resize by percentage | Either |
-| `rotate_advanced.php` | Rotate by an arbitrary number of degrees | Either |
+| `resize_adaptive.php` | Cover a target box, then crop the overflow from the center | Either |
+| `resize_adaptive_quadrant.php` | Adaptive resize anchored to a specific quadrant (T/B/L/R/C) | Either |
 | `rotate_basic.php` | Rotate 90° CW or CCW | Either |
+| `rotate_advanced.php` | Rotate by an arbitrary number of degrees | Either |
+
+### Format & I/O
+
+| File | What it shows | Backend |
+| ---- | ------------- | ------- |
 | `save_differentformat.php` | Save to a format other than the source (JPEG → PNG) | Either |
+| `remote_image_resize.php` | Load directly from a URL, then resize | Either |
+| `image_filter.php` | Built-in image filter (`IMG_FILTER_COLORIZE`) | **GD only** ⚠️ |
+
+### Plugins
+
+| File | What it shows | Backend |
+| ---- | ------------- | ------- |
+| `reflection.php` | Bundled `Reflection` plugin in front of `adaptiveResize()` | Either |
 | `trim.php` | Bundled `Trim` plugin (`TBLR` sides) | Either |
 | `watermark.php` | Bundled `Watermark` plugin, scaled and overlaid | Either |
+
+### Flipping & Mirroring ✨ (new in 2.5.0)
+
+| File | What it shows | Backend |
+| ---- | ------------- | ------- |
+| `flip_horizontal.php` | Mirror left ↔ right | Either |
+| `flip_vertical.php` | Mirror top ↔ bottom | Either |
+| `flip_both.php` | Mirror on both axes (equivalent to a 180° rotation) | Either |
+
+### Image Corrections & Filters ✨ (new in 2.5.0)
+
+| File | What it shows | Backend |
+| ---- | ------------- | ------- |
+| `sharpen.php` | Resize + sharpen — the canonical thumbnail pipeline | Either |
+| `gamma.php` | Brighten with gamma correction (midtones, no clipped highlights) | Either |
+| `border.php` | Add a solid-color frame around an image | Either |
+| `border_thick.php` | Polaroid-style thick white border around a square crop | Either |
+| `auto_orient.php` | Auto-orient a phone photo based on its EXIF tag | Either |
+| `advanced_filters.php` | Chain several filter wrappers (grayscale + contrast + blur) | Either |
+| `filter_incantations.php` | Each filter wrapper demonstrated in isolation | Either |
+
+### Text & Watermarks ✨ (new in 2.5.0)
+
+| File | What it shows | Backend |
+| ---- | ------------- | ------- |
+| `text_basic.php` | Simple bottom-right caption (no TTF required) | Either |
+| `text_styled.php` | Stylized caption with TTF, shadow, stroke, and rotated angle | Either |
+| `text_multiline.php` | Multi-line caption with a background pill | Either |
 
 ## GD-only Examples
 
@@ -68,7 +113,7 @@ try {
 }
 ```
 
-See [[Getting Started|Getting Started]] for the recommended pattern.
+See [[Getting Started]] for the recommended pattern.
 
 ### `image_filter.php`
 
@@ -97,7 +142,7 @@ A few useful mappings:
 | `IMG_FILTER_EMBOSS`        | `$imagick->embossImage($radius, $sigma)` |
 | `IMG_FILTER_GAUSSIAN_BLUR` | `$imagick->gaussianBlurImage($radius, $sigma)` |
 
-The other `IMG_FILTER_*` constants (`MEAN_REMOVAL`, `SMOOTH`, `PIXELATE`, …) have no direct Imagick equivalent.
+The other `IMG_FILTER_*` constants (`MEAN_REMOVAL`, `SMOOTH`, `PIXELATE`, …) have no direct Imagick equivalent. Use the chainable wrappers (`grayscale()`, `brightness()`, `contrast()`, `blur()`, `pixelate()`, `edgeDetect()`, `emboss()`, `smooth()`) instead — those work portably on both backends.
 
 See [[Imagick API]] for the underlying `imageFilter()` contract.
 
@@ -150,6 +195,124 @@ Rotates 90° CW (or CCW). No special caveats.
 ### `rotate_advanced.php`
 
 On the GD backend, arbitrary rotations produce black triangles in the corners where the rotated canvas expanded beyond the source. Switch to the Imagick backend if this is unacceptable — `Imagick::rotateImage()` takes an explicit fill color and produces clean corners. See [[Troubleshooting]] for the full discussion.
+
+### `flip_*.php` — Aliases
+
+Each `flip_*` example accepts three equivalent direction keywords:
+
+| Direction | Aliases |
+|---|---|
+| Horizontal (default) | `'horizontal'`, `'h'`, `'lr'` |
+| Vertical             | `'vertical'`, `'v'`, `'tb'` |
+| Both axes            | `'both'`, `'hv'` |
+
+The aliases are convenient in chained pipelines where you want a short, scannable form (`->flip('h')` reads more like English than `->flip('horizontal')`).
+
+### `sharpen.php` — The Thumbnail Pipeline
+
+```php
+$thumb->resize(400, 0)->sharpen(60);
+```
+
+This is the canonical "make a thumbnail" pipeline: resize down first (cheaper), then sharpen to recover detail lost in the downscale. `sharpen()` takes an integer in `0..100`. A few practical values:
+
+| Amount | Effect |
+|---|---|
+| 0   | no-op (skipped) |
+| 30  | light crisp |
+| 50  | default — moderate sharpening |
+| 80  | strong — visible halos at hard edges |
+| 100 | maximum — visible artifacts |
+
+Values above 80 start producing the kind of halos that look fine on 200×200 thumbnails but ugly on print. Stick to `40–60` for general use.
+
+### `gamma.php`
+
+`gamma(1.5)` lifts midtones without clipping highlights as harshly as a flat brightness boost. Realistic adjustment range is `0.5..2.0`:
+
+- `gamma(0.5)` — darken significantly (suitable for over-exposed photos)
+- `gamma(1.0)` — no-op
+- `gamma(1.5)` — moderate brighten
+- `gamma(2.0)` — strong brighten
+
+On the GD backend, this wraps `imagegammacorrect()` (input gamma assumed to be 1.0 / sRGB). On Imagick, it wraps `Imagick::gammaImage()`. The two implementations produce *visually* similar but not pixel-identical results.
+
+### `border.php` and `border_thick.php`
+
+`border()` takes a thickness in pixels and a color (hex string or RGB array). The frame grows the canvas by `2 × thickness` in both axes — the original pixel data is preserved untouched in the center. Use a 2–12 px border for inline images, 40+ for the polaroid effect shown in `border_thick.php`.
+
+The color accepts:
+
+```php
+$thumb->border(12, '#000000');    // hex
+$thumb->border(12, '#f80');       // shorthand hex
+$thumb->border(12, 'FF8800');     // hex without #
+$thumb->border(12, [255, 0, 0]);  // RGB array
+```
+
+### `auto_orient.php`
+
+Wraps the `autoOrient()` method which reads the source's EXIF orientation tag (1–8) and applies the corresponding rotation/flip combination so the result displays "right side up". Common when uploading phone photos.
+
+**Behavior on the two backends:**
+
+- **GD**: only handles JPEG. For PNG, GIF, WEBP, AVIF, HEIC, TIFF — silent no-op. Requires `ext-exif`. The example includes a `tests/resources/exif_orientation.jpg` fixture that demonstrates orientation 6 (90° CW rotation).
+- **Imagick**: handles all formats that carry EXIF natively (JPEG, TIFF, HEIC). No-op for formats without orientation metadata. Requires `ext-imagick`.
+
+If neither fixture nor system image has EXIF orientation metadata, the call is silently a no-op — exactly what you want for the 90% of images that don't need re-orientation.
+
+### `advanced_filters.php` vs `filter_incantations.php`
+
+These two examples show the same set of filters (`grayscale()`, `contrast()`, `blur()`, etc.) from different angles:
+
+- `advanced_filters.php` — chains **several** wrappers together into one image (grayscale + contrast + blur + border). Demonstrates that the wrappers are mutually compatible and order-insensitive for most pairs.
+- `filter_incantations.php` — applies **each** wrapper to a fresh thumbnail, so you can see them in isolation and pick the right strength for each effect.
+
+Both are useful — start with `filter_incantations.php` to find values you like, then compose them in `advanced_filters.php`.
+
+### `text_*.php` — Font Discovery
+
+The text examples use a small font-discovery block at the top:
+
+```php
+$ttf = null;
+foreach ([
+    '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',
+    '/Library/Fonts/Arial.ttf',
+    'C:\\Windows\\Fonts\\arial.ttf',
+] as $candidate) {
+    if (file_exists($candidate)) {
+        $ttf = $candidate;
+        break;
+    }
+}
+```
+
+This pattern works portably across Linux (Debian/Ubuntu's `fonts-dejavu`), macOS (system Arial), and Windows (system Arial). `text_basic.php` skips the TTF lookup entirely and uses GD/Imagick's built-in font fallback, which works on every platform with no dependencies.
+
+The TTF is only used when `font` is set in the options array; otherwise the operation falls back to a built-in font automatically.
+
+### `text_multiline.php` — Multi-line Captions
+
+Pass `"\n"` inside the text string to render multiple lines. Each line gets its own bounding box; the background pill (when enabled) wraps the full multi-line block:
+
+```php
+$thumb->text("PHPThumb library\n© 2.5", 'bottom-right', [
+    'background' => ['enabled' => true, 'color' => '#000000', 'padding' => 8],
+]);
+```
+
+On the GD backend, line spacing is `size × 1.2`. On Imagick it's whatever the font's natural line metrics dictate — usually close to `size × 1.2`, but exact placement is font-dependent.
+
+### All 2.5.0 Examples — Common Conventions
+
+Every new example in 2.5.0 follows the same conventions as the existing ones:
+
+- `$backend = PHPThumb\GD::class;` near the top, commented-out alternative for Imagick
+- Single line of method chaining between `new $backend(...)` and `->show()`
+- One specific feature in the foreground, no decorative extras
+
+This makes them easy to diff against each other to see how a single option changes the output.
 
 ## Adding Imagick Variants
 
