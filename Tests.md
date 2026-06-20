@@ -9,17 +9,35 @@ All tests live under `tests/PHPThumb/Tests/`:
 ```
 tests/
 └── PHPThumb/Tests/
-    ├── GDTest.php                       # GD constructor + format loading
-    ├── LoadTest.php                     # GD load path, options, format/filename setters, remote-image flag
+    ├── GDTest.php                       # GD constructor + format loading (5 formats)
+    ├── GDLoadTest.php                   # GD load path, options, format/filename setters, remote-image flag
+    ├── GDOptionsTest.php                # default options include sharpenAmount / textFont / textDefaultSize
+    ├── GDFlipTest.php                   # flip() — directions, aliases, default, pixel invariants
+    ├── GDGammaTest.php                  # gamma() + sharpen() — including sharpen-divisor regression tests
+    ├── GDAutoOrientTest.php             # autoOrient() — graceful no-op, PNG-skip, chainable, idempotent
+    ├── GDBorderTest.php                 # border() — dimensions, color formats, color at corners, chainable
+    ├── GDTextTest.php                   # text() — positions, color formats, shadow, stroke, background, multiline
+    ├── GDFiltersTest.php                # grayscale/brightness/contrast/blur/pixelate/edgeDetect/emboss/smooth
+    │
     ├── ImagickTest.php                  # Imagick constructor + format loading (5 formats)
     ├── ImagickLoadTest.php              # Imagick load path, options, setters, remote-image flag
     ├── ImagickOperationsTest.php        # resize / adaptive-resize* / crop / rotate / pad / options
     ├── ImagickOutputTest.php            # save() round-trip, getImageAsString(), quality, magic bytes
-    ├── ImagickAdvancedTest.php          # getters/setters, format conversion, chained ops
+    │
     ├── ImagickPluginTest.php            # plugin dispatch via show(), execution order, in-plugin mutations
-    ├── ImagickRemoteImageTest.php       # live URL fetching
-    └── ImagickFormatCoverageTest.php    # BMP / HEIC / TIFF coverage with graceful skip
+    ├── ImagickRemoteImageTest.php       # live URL fetching (gated on RUN_NETWORK_TESTS)
+    ├── ImagickFormatCoverageTest.php    # BMP / HEIC / TIFF coverage with graceful skip
+    │
+    ├── ImagickOptionsTest.php           # default options include sharpenAmount / textFont / textDefaultSize
+    ├── ImagickFlipTest.php              # flip() — directions, aliases, default, pixel invariants
+    ├── ImagickGammaTest.php             # gamma() + sharpen() — including edge-pixel changes
+    ├── ImagickAutoOrientTest.php        # autoOrient() — graceful no-op, EXIF fixture, chainable, idempotent
+    ├── ImagickBorderTest.php            # border() — dimensions, color formats, quantum-depth tolerance
+    ├── ImagickTextTest.php              # text() — positions, color formats, shadow, stroke, background, multiline
+    └── ImagickFiltersTest.php           # grayscale/brightness/contrast/blur/pixelate/edgeDetect/emboss/smooth
 ```
+
+**Total: 23 test files** (9 GD + 14 Imagick), covering ~263 tests across both backends.
 
 ## Running the Suite
 
@@ -44,6 +62,14 @@ Or directly through PHPUnit:
 ./vendor/bin/phpunit --testsuite=Imagick
 ```
 
+To filter to a specific feature group:
+
+```bash
+./vendor/bin/phpunit --filter Sharpen   # all sharpen tests across both backends
+./vendor/bin/phpunit --filter Border     # all border tests
+./vendor/bin/phpunit --filter Text       # all text() tests
+```
+
 ## Skip Semantics
 
 The Imagick test files all begin with the same guard:
@@ -61,53 +87,95 @@ protected function setUp(): void
 
 This means running the full suite on a host without Imagick is harmless — the Imagick tests are reported as skipped, not failed.
 
-Three additional skip patterns appear in the suite:
+Four additional skip patterns appear in the suite:
 
 * **`ImagickFormatCoverageTest`** — skips individual tests when `tests/resources/test.bmp`, `test.heic`, or `test.tiff` is absent. Drop real fixtures into `tests/resources/` to enable them.
-* **`ImagickRemoteImageTest`** — gated behind the `RUN_NETWORK_TESTS` environment variable:
+* **Remote-image tests** (`ImagickRemoteImageTest`, `ImagickLoadTest::testLoadExternalImage`, `ImagickLoadTest::testIsRemoteImage`, `GDLoadTest::testLoadExternalImage`) — gated behind the `RUN_NETWORK_TESTS` environment variable:
     ```bash
-    RUN_NETWORK_TESTS=1 ./vendor/bin/phpunit --testsuite=Imagick
+    RUN_NETWORK_TESTS=1 ./vendor/bin/phpunit
     ```
-* **`ImagickRemoteImageTest`** — also gated on `allow_url_fopen` (since `Imagick::readImage()` honours it for `http://` URLs).
+* **`autoOrient` rotation tests** (`GDAutoOrientTest::testAutoOrientRotatesExifSix`, `ImagickAutoOrientTest::testAutoOrientRotatesExifSix`) — skip if the `exif_orientation.jpg` fixture exists but lacks the `Orientation = 6` EXIF tag. Regenerate the fixture with `tests/resources/generate_exif_fixture.php` (requires `ext-imagick` or `exiftool`) to enable them.
+* **TTF-dependent text tests** (`testTextWithTtfRenders`, `testTextShadow`, `testTextStroke` on both backends) — skip if no TTF font is found at any of the standard system paths (`/usr/share/fonts/truetype/dejavu/`, `/Library/Fonts/`, `C:\Windows\Fonts\`). Install `fonts-dejavu` on Debian/Ubuntu to enable them.
 
 ## Per-File Purpose
 
 ### `GDTest.php`
 
-Verifies that the GD backend loads each of the standard fixture formats (`AVIF`, `GIF`, `JPG`, `PNG`, `WEBP`) and reports the right format string. Also covers destructor cleanup and a WEBP round-trip via `adaptiveResize()` + `getImageAsString()` + `save()`.
+Verifies that the GD backend loads each of the standard fixture formats (`AVIF`, `GIF`, `JPEG`, `PNG`, `WEBP`) and reports the right format string. Also covers destructor cleanup and a WEBP round-trip via `adaptiveResize()` + `getImageAsString()` + `save()`.
 
-### `LoadTest.php`
+### `GDLoadTest.php`
 
-Exercises the abstract `PHPThumb` base class through GD: getter output for `getCurrentDimensions()`, `getOptions()`, `getFormat()`, `getFileName()`; the matching setters; URL loading (sets `getIsRemoteImage()` to `true`); and the `InvalidArgumentException` thrown for missing files.
+*Renamed from `LoadTest.php` in 2.5.0* to match the `ImagickLoadTest.php` convention.
+
+Exercises the abstract `PHPThumb` base class through GD: getter output for `getCurrentDimensions()`, `getOptions()`, `getFormat()`, `getFileName()`; the matching setters; URL loading (sets `getIsRemoteImage()` to `true`); and the `InvalidArgumentException` thrown for missing files. The remote-image test is gated on `RUN_NETWORK_TESTS=1` and uses the project's own GitHub-hosted `test.jpg` fixture (the previous Gravatar URL has been retired upstream).
+
+### `GDOptionsTest.php`
+
+Single test verifying that the new 2.5.0 default-option keys exist with the expected values:
+
+```php
+$opts = $this->thumb->getOptions();
+self::assertSame(50,  $opts['sharpenAmount']);
+self::assertSame(12,  $opts['textDefaultSize']);
+self::assertNull(    $opts['textFont']);
+```
+
+### `GDFlipTest.php`
+
+Eight tests covering all three flip directions (`horizontal` / `vertical` / `both`) and their aliases (`h` / `v` / `hv` / `lr` / `tb`). Includes pixel-invariants — samples symmetric pixels around the centerline before/after the flip and asserts they swap — which catches any off-by-one bug in the symmetric sampling logic.
+
+### `GDGammaTest.php`
+
+Five tests for `gamma()` plus nine tests for `sharpen()`. The sharpen coverage includes five **regression tests** introduced in 2.5.1:
+
+- `testSharpenDoesNotDarkenFlatRegions` — synthesizes a uniform-color image and asserts that `sharpen(50)` leaves the center pixel unchanged. This would catch the pre-2.5.1 bug where the convolution divisor was wrong, causing flat regions to be uniformly scaled by `(c - 8) / c` (turning white into ~85-gray).
+- `testSharpenFlatRegionsAtEveryAmount` — parametric over `{10, 25, 50, 75, 100}`. Pins the invariant that *all* amounts in the valid range preserve flat regions.
+- `testSharpenDoesNotProduceZeroDivisor` — guards against a regression of the edge case where the divisor rounded to zero at small amounts (PHP 8's implicit division-by-zero would otherwise trigger a warning that fails the suite under strict mode).
+- `testSharpenZeroIsNoOp` — pins the documented no-op behavior at `amount = 0`.
+- `testSharpenStillSharpensEdges` — uses a synthetic two-tone image with mid-tone values (200, 100) and asserts that the kernel still sharpens the boundary column. (Note: pure `(255, 0)` fixture values are unsuitable here because they saturate the convolution at both sides, producing no visible change — the test deliberately uses mid-tones.)
+
+### `GDAutoOrientTest.php`
+
+Six tests. The rotation test (`testAutoOrientRotatesExifSix`) requires the `tests/resources/exif_orientation.jpg` fixture with `Orientation = 6` EXIF tag; it skips if the fixture is missing or lacks the tag. The other tests exercise graceful no-op behavior (no EXIF, non-JPEG source, orientation already correct) and chainability / idempotency.
+
+### `GDBorderTest.php`
+
+13 tests covering dimension growth, color verification at all four corners, color format acceptance (hex with/without `#`, shorthand hex, RGB array, RGBA array), chainability, validation errors (negative thickness, malformed hex, wrong-shape array), and zero-thickness as a no-op.
+
+### `GDTextTest.php`
+
+17 tests with a 21-row `positionProvider` data set covering all position keywords (`top-left` / `top-right` / `top` / `top-center` / `bottom-left` / `bottom-right` / `bottom` / `bottom-center` / `left` / `right` / `center-left` / `center-right` / `center` / `northwest` / `northeast` / `southwest` / `southeast` / `north` / `south` / `west` / `east`). Covers built-in-font fallback, TTF rendering, color formats, shadow / stroke / background options, multi-line text (`"\n"`), and chainability. TTF-dependent tests skip when no system font is found.
+
+### `GDFiltersTest.php`
+
+~22 tests for the eight chainable filter wrappers (`grayscale()`, `brightness()`, `contrast()`, `blur()`, `pixelate()`, `edgeDetect()`, `emboss()`, `smooth()`), each with at least one "changes pixels" assertion and one "preserves dimensions" assertion. The contrast test was rewritten in 2.5.1 to avoid pinning a specific direction-of-change (which depends on the libgd version): it now asserts `contrast(N)` modifies pixels and `contrast(0)` is a no-op, without claiming the formula direction is portable.
 
 ### `ImagickTest.php`
 
-Direct Imagick counterpart of `GDTest.php`. Same five fixtures, same destructor test, same WEBP round-trip — but the JPEG fixture asserts `JPEG` instead of `JPG` because Imagick normalises `jpg` → `JPEG` internally.
+Direct Imagick counterpart of `GDTest.php`. Same five fixtures, same destructor test, same WEBP round-trip. The JPEG fixture asserts `'JPEG'` (not `'JPG'`) because Imagick normalizes internally. The WEBP round-trip test was made fixture-size-independent in 2.5.1 — it downscales to half the source dimensions rather than hardcoding `200×200`, which is more robust when the fixture size changes.
 
 ### `ImagickLoadTest.php`
 
-Direct Imagick counterpart of `LoadTest.php`. Key differences from the GD version:
+Direct Imagick counterpart of `GDLoadTest.php`. Key differences from the GD version:
 
-* The defaults array returned by `getOptions()` includes `avifQuality` and `webpQuality`, which the GD defaults omit.
-* `getFormat()` returns `'JPEG'` for the JPG fixture (Imagick normalises).
-* Adds a `testIsRemoteImage()` that exercises both URL and file-path branches.
+- The defaults array returned by `getOptions()` includes `avifQuality` and `webpQuality`, which the GD defaults omit.
+- `getFormat()` returns `'JPEG'` for the JPG fixture (Imagick normalizes).
+- Adds a `testIsRemoteImage()` that exercises both URL and file-path branches (the URL branch is gated on `RUN_NETWORK_TESTS=1`).
 
 ### `ImagickOperationsTest.php`
 
 The core manipulation coverage: `resize`, `resizePercent`, `adaptiveResize` (with data providers for square / landscape / portrait / width-only / height-only), `adaptiveResizeQuadrant` (with all five quadrants, validating the documented "T/B on landscape routes through C" behavior), `adaptiveResizePercent`, `crop`, `cropFromCenter`, `rotateImage` (CW/CCW), `rotateImageNDegrees`, `pad` (default color, no-op size match, custom color), `setOptions`, and `resizeUp` on/off.
 
+Uses `#[DataProvider]` attributes (PHPUnit 11+ syntax — the `@dataProvider` doc-comment is deprecated and will be removed in PHPUnit 12). Uses `assertEquals` (loose) instead of `assertSame` (strict) on dimensions because `calcImageSize()` returns floats in PHP 8.0+, and Imagick's `thumbnailImage()` can round to even pixel boundaries on some builds (e.g., `100×75` from `calcImageSize` may end up as `100×74` on disk).
+
 ### `ImagickOutputTest.php`
 
 Round-trips through `save()` for JPEG, PNG, WEBP, and GIF. Verifies via `getimagesize()` that each saved file has the correct `IMAGETYPE_*` magic-number constant. Also covers:
 
-* `getImageAsString()` returns the right JPEG magic bytes (`\xFF\xD8\xFF`).
-* `jpegQuality` option propagates to the encoded output.
-* `save()` re-loads with the same format string.
-* Saving to a non-existent directory throws `RuntimeException`.
-
-### `ImagickAdvancedTest.php`
-
-Coverage for the accessor surface: `getOldImage()` / `setOldImage()` / `getWorkingImage()` / `setWorkingImage()` (all return `\Imagick`), `getCurrentDimensions` / `setCurrentDimensions`, `getNewDimensions` / `setNewDimensions`, `getMaxWidth` / `setMaxHeight`, `getPercent` / `setPercent`, `getFilename` / `setFilename`, `getFormat` / `setFormat`, `getOptions`. Also tests format conversion (data-provider over JPEG/PNG/GIF/WEBP), chained `resize → rotate → crop`, and a four-times 90° rotation returning to original orientation.
+- `getImageAsString()` returns the right JPEG magic bytes (`\xFF\xD8\xFF`).
+- `jpegQuality` option propagates to the encoded output.
+- `save()` re-loads with the same format string.
+- Saving to a non-existent directory throws `RuntimeException`.
 
 ### `ImagickPluginTest.php`
 
@@ -115,14 +183,48 @@ Confirms that plugins passed to the constructor are invoked in order by `show()`
 
 ### `ImagickRemoteImageTest.php`
 
-Gated behind `RUN_NETWORK_TESTS=1`. Fetches `https://www.php.net/images/logos/php-logo.svg` and verifies `getIsRemoteImage()` plus resize behavior. CI environments without internet access should leave the env var unset and rely on the skip.
+Gated behind `RUN_NETWORK_TESTS=1`. Fetches a remote JPEG and verifies `getIsRemoteImage()` plus resize behavior. CI environments without internet access should leave the env var unset and rely on the skip.
 
 ### `ImagickFormatCoverageTest.php`
 
 The three "extended format" tests (BMP, HEIC, TIFF) live here instead of `ImagickTest.php` so that running the suite without the extra fixtures doesn't generate false failures — each test skips individually if its fixture is absent. To enable, drop `test.bmp`, `test.heic`, and `test.tiff` into `tests/resources/`.
 
-## Writing Tests for Both Backends
+### `ImagickOptionsTest.php`, `ImagickFlipTest.php`, `ImagickGammaTest.php`, `ImagickAutoOrientTest.php`, `ImagickBorderTest.php`, `ImagickTextTest.php`, `ImagickFiltersTest.php`
 
-If you add a new manipulation method, the convention is to add matching tests under `ImagickOperationsTest.php` (or a new `Imagick*Test.php` file) with the same `markTestSkipped` guard at the top of `setUp()`. This keeps the dual suites structurally identical and lets users run either backend's tests in isolation.
+Direct Imagick counterparts of the seven `GD*Advanced*` split files. All the same per-feature coverage, with Imagick-specific adjustments:
 
-For tests that intentionally exercise backend-specific behavior (e.g. Imagick-only formats), use one of the existing `*Format*` or `*Coverage*` files rather than mixing it into the operations suite.
+- **Pixel reads** use `getImagePixelColor($x, $y)->getColor()` instead of `imagecolorat()`.
+- **Quantum-depth tolerance** in `ImagickBorderTest::testBorderAcceptsHexShort` — the test asserts `R == G == B` (i.e., the pixel is white) rather than hardcoded `0xFF00` values, because Imagick can return either 8-bit or 16-bit RGB depending on the build's Quantum depth.
+- **Sharpen changes-pixels test** samples a sparse 50-pixel grid and asserts *some* pixel changed (vs. GD's single-pixel assertion). This is because `Imagick::sharpenImage()` is a Gaussian filter rather than a high-pass convolution — on natural photos with smooth gradients, the change at any single pixel can fall below 8-bit quantum, so the test must check a region.
+
+## Convention for New Tests
+
+If you add a new manipulation method, the convention is:
+
+1. **Add tests under both backends** — one file per feature, not one monolithic file. Pick a name from `{Flip, Gamma, Sharpen, AutoOrient, Border, Text, Filters, Options}Test.php` and place it next to the other backend's counterpart. Both should have the same `markTestSkipped` guard at the top of `setUp()` for Imagick.
+2. **Use `#[DataProvider]` attributes**, not `@dataProvider` doc-comments (PHPUnit 11 deprecation; required in 12).
+3. **Use `assertEquals` (loose) on float-returning dimension calculations**, not `assertSame` (strict).
+4. **Skip tests that require fixtures you can't ship** — drop the test into the right `*Format*` or `*Coverage*` file (e.g., HEIC/BMP/TIFF) rather than failing the suite.
+5. **Gated network access goes through `RUN_NETWORK_TESTS=1`** — both for live URLs and for remote-image tests in the load paths.
+6. **TTF-dependent tests use `markTestSkipped` when no font is found** — the standard pattern is in `GDTextTest::findSystemTtf()` / `ImagickTextTest::findSystemTtf()`.
+
+For tests that intentionally exercise backend-specific behavior (e.g., Imagick-only formats), use one of the existing `*Format*` or `*Coverage*` files rather than mixing it into the operations suite.
+
+## Suite Stability Notes
+
+The suite is configured with PHPUnit 11's strict mode:
+
+```xml
+failOnWarning="true"
+failOnRisky="true"
+beStrictAboutOutputDuringTests="true"
+beStrictAboutTestsThatDoNotTestAnything="true"
+```
+
+This means **PHP warnings during tests are failures**. Concretely:
+
+- **Implicit float-to-int conversion** (PHP 8.5 deprecation) will fail the suite. Sample `(int)` casts in test code instead of relying on silent coercion.
+- **Undefined array key warnings** will fail the suite. Use null-coalescing (`??`) when reading optional keys.
+- **Division by zero** will fail the suite. Guard with `count($samples) === 0` checks before any division.
+
+These strictures catch real bugs in both source and test code; the cost is that test helpers must be written carefully around PHP 8.5's tighter numeric semantics.
