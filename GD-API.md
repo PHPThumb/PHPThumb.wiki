@@ -176,7 +176,7 @@ Renders `$text` onto the image.
 
 ```php
 // Simple caption
-$thumb->text('© 2025 Acme', 'bottom-right', [
+$thumb->text('PHPThumb', 'bottom-right', [
     'size'  => 14,
     'color' => '#FFFFFF',
     'shadow' => ['enabled' => true],
