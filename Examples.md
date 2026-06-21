@@ -88,9 +88,10 @@ See [[Backends]] for guidance on which to pick. Plugins auto-dispatch internally
 
 | File | What it shows | Backend |
 | ---- | ------------- | ------- |
-| `text_basic.php` | Simple bottom-right caption (no TTF required) | Either |
-| `text_styled.php` | Stylized caption with TTF, shadow, stroke, and rotated angle | Either |
-| `text_multiline.php` | Multi-line caption with a background pill | Either |
+| `text_basic.php` | Simple bottom-right caption. Uses fontconfig auto-resolution on systems that have it; falls back to built-in font otherwise. | Either |
+| `text_styled.php` | Stylized caption with shadow, stroke, and rotated angle. Center-anchored, large display-style text. | Either |
+| `text_multiline.php` | Multi-line caption with per-line `align` (`right`), `lineHeight` option, and a semi-transparent background pill. | Either |
+| `text_rotation.php` | Demonstrates cross-backend rotation parity: `'angle' => -15` produces 15° clockwise on both GD and Imagick. | Either |
 
 ## GD-only Examples
 
@@ -270,39 +271,44 @@ These two examples show the same set of filters (`grayscale()`, `contrast()`, `b
 
 Both are useful — start with `filter_incantations.php` to find values you like, then compose them in `advanced_filters.php`.
 
-### `text_*.php` — Font Discovery
+### `text_*.php` — Font Resolution
 
-The text examples use a small font-discovery block at the top:
+The text examples rely on the backend's built-in font resolution rather than a manual `foreach` loop. On systems with [fontconfig](https://www.freedesktop.org/wiki/Software/fontconfig/) installed (most Linux distributions, macOS, and BSDs), the backends resolve a usable TTF font via `fc-match` automatically — no explicit `'font'` option needed. On systems without fontconfig, the backend scans a curated list of well-known system paths (`/usr/share/fonts/dejavu/`, `/Library/Fonts/Arial.ttf`, `C:\Windows\Fonts\arial.ttf`, etc.) and falls back to the built-in font as a final option.
+
+To force a specific font in any example, add the path explicitly:
 
 ```php
-$ttf = null;
-foreach ([
-    '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',
-    '/Library/Fonts/Arial.ttf',
-    'C:\\Windows\\Fonts\\arial.ttf',
-] as $candidate) {
-    if (file_exists($candidate)) {
-        $ttf = $candidate;
-        break;
-    }
-}
+'font' => '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',
 ```
 
-This pattern works portably across Linux (Debian/Ubuntu's `fonts-dejavu`), macOS (system Arial), and Windows (system Arial). `text_basic.php` skips the TTF lookup entirely and uses GD/Imagick's built-in font fallback, which works on every platform with no dependencies.
+On the GD backend, passing a path that doesn't exist emits an `E_USER_WARNING` and falls back to fontconfig (or the built-in font). On Imagick, the same condition falls back silently.
 
-The TTF is only used when `font` is set in the options array; otherwise the operation falls back to a built-in font automatically.
+Built-in fonts (the last-resort fallback on both backends) ignore `size`, `angle`, `shadow`, and `stroke`. If your text looks small and unstyled, that's the symptom — install `fonts-dejavu-core` (Debian/Ubuntu), `dejavu-sans-fonts` (Fedora), or `ttf-dejavu` (Arch) to enable TTF rendering.
 
 ### `text_multiline.php` — Multi-line Captions
 
-Pass `"\n"` inside the text string to render multiple lines. Each line gets its own bounding box; the background pill (when enabled) wraps the full multi-line block:
+Pass `"\n"` inside the text string to render multiple lines. The backend splits on `"\n"`, measures each line individually, and renders them in sequence:
 
 ```php
 $thumb->text("PHPThumb library\n© 2.5", 'bottom-right', [
-    'background' => ['enabled' => true, 'color' => '#000000', 'padding' => 8],
+    'size'   => 14,
+    'color'  => '#FFFFFF',
+    'align'  => 'right',         // per-line: 'left' | 'center' | 'right'
+    'lineHeight' => 1.4,        // visual gap multiplier on size; default 1.5 (GD) / 1.3 (Imagick)
+    'background' => [
+        'enabled' => true,
+        'color'   => '#000000',
+        'padding' => 8,
+        'alpha'   => 60,
+    ],
 ]);
 ```
 
-On the GD backend, line spacing is `size × 1.2`. On Imagick it's whatever the font's natural line metrics dictate — usually close to `size × 1.2`, but exact placement is font-dependent.
+The background pill wraps the **full** multi-line block (not per-line). Per-line alignment is honored — `'align' => 'right'` right-aligns shorter lines within the block's bounding box.
+
+Line spacing is computed from font-level metrics (measured via a `'Hgjpqy0123456789'` probe string) with a 30% buffer and `2 × stroke_w` compensation when stroke is enabled. This guarantees no line overlap regardless of input content, even for strings without descender glyphs like `'PHPThumb 2.5'`.
+
+The `'lineHeight'` option overrides the per-backend default (1.5 on GD, 1.3 on Imagick) — set it explicitly when you need cross-backend pixel-identical multi-line output.
 
 ### All 2.5.0 Examples — Common Conventions
 
