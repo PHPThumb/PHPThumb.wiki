@@ -144,7 +144,7 @@ $thumb->border(2, [200, 200, 200]);  // 2px light-grey frame
 #### `text(string $text, string $position = 'bottom-right', array $options = []): GD`
 Renders `$text` onto the image.
 
-**Position keywords** (9-grid + aliases):
+**Position keywords** (case-insensitive, multiple aliases):
 
 | String | Anchor |
 |--------|--------|
@@ -158,21 +158,43 @@ Renders `$text` onto the image.
 | `'bottom'`, `'south'`, `'bottom-center'` | bottom-center |
 | `'bottom-right'`, `'southeast'` | lower-right corner |
 
+**Font resolution strategy**
+
+The `'font'` option accepts three shapes of input, resolved in order:
+
+1. **Explicit TTF file path** — used directly if the file exists. If the file doesn't exist, an `E_USER_WARNING` is emitted and resolution falls through to the next step. The warning message names the offending path so you can spot typos.
+2. **fontconfig family name** (no `/`, no file extension) — resolved via `fc-match`. Examples: `'sans-serif'`, `'DejaVu Sans'`, `'Liberation Serif'`. This is the recommended approach on Linux/macOS — no need to hard-code a system path.
+3. **System font path scan** — last-resort lookup of well-known paths: `/usr/share/fonts/dejavu/DejaVuSans*.ttf`, `/Library/Fonts/Arial*.ttf`, `C:\Windows\Fonts\arial*.ttf`, etc. The first file found is used.
+
+The built-in GD font (font index 5) is the final fallback. It ignores `size`, `angle`, `shadow`, and `stroke` — use a real TTF font whenever you need those options to do anything.
+
 **Options:**
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| `size` | `int` | `12` | Font size in points |
-| `color` | `string\|array` | `'#FFFFFF'` | Hex string or `[r, g, b]` |
-| `font` | `string\|null` | `null` | Path to TTF file. If `null` or `imagettftext()` is unavailable, falls back to GD built-in fonts |
-| `angle` | `float` | `0` | Rotation in degrees |
-| `offsetX` | `int` | `10` | Padding from horizontal anchor |
-| `offsetY` | `int` | `10` | Padding from vertical anchor |
-| `align` | `string` | `'center'` | `'left'` / `'center'` / `'right'` per-line horizontal alignment |
-| `alpha` | `int` | `100` | Text opacity (0–100) |
-| `shadow` | `array` | `['enabled' => false]` | Drop shadow: keys `enabled`, `color`, `offsetX`, `offsetY`, `blur` |
-| `stroke` | `array` | `['enabled' => false]` | Outline: keys `enabled`, `color`, `width`. **Requires a TTF font** (`imagettftext()` performs stroke internally). |
-| `background` | `array` | `['enabled' => false]` | Background pill: keys `enabled`, `color`, `padding`, `alpha` |
+| `size` | `int` | `12` | Font size in pixels. |
+| `color` | `string\|array` | `'#FFFFFF'` | Hex string or `[r, g, b]` array. |
+| `font` | `string\|null` | `null` | TTF path, fontconfig family name, or null for auto-resolution. See "Font resolution strategy" above. |
+| `angle` | `float` | `0` | Rotation in degrees. **Positive = counter-clockwise**, matching `imagettftext()`'s native convention. The Imagick backend negates this internally to produce visually identical output. |
+| `offsetX` | `int` | `10` | Horizontal padding from the anchor. |
+| `offsetY` | `int` | `10` | Vertical padding from the anchor. |
+| `align` | `string` | `'center'` | `'left'` / `'center'` / `'right'` per-line horizontal alignment. Multi-line text is split on `"\n"`. Each line is rendered individually so per-line alignment works correctly. |
+| `alpha` | `int` | `100` | Text opacity (0–100). |
+| `lineHeight` | `float` | `1.5` | Multi-line spacing multiplier on `size`. `1.0` = tight (no gap), `1.5` = ~50% gap, `2.0` = double. The actual line height also has a floor of the font's measured `ascender + descender`, so lines never overlap regardless of the multiplier. |
+| `shadow` | `array` | `['enabled' => false]` | Drop shadow. Keys: `enabled`, `color`, `offsetX`, `offsetY`, `blur`. The `blur` key is currently a no-op (GD's `imagettftext()` doesn't natively support blurred shadows). |
+| `stroke` | `array` | `['enabled' => false]` | Outline. Keys: `enabled`, `color`, `width`. Requires a TTF font. The stroke is rendered by replicating the text at every pixel offset within `width` and color-blending each one; widths > 3 may look slightly fuzzy due to per-offset anti-aliasing. |
+| `background` | `array` | `['enabled' => false]` | Background pill behind the text block. Keys: `enabled`, `color`, `padding`, `alpha`. Drawn once around the multi-line block, not per-line. |
+
+**Draw order, per line:**
+
+1. **Background pill** — drawn once around the full multi-line block (not per-line), with the configured `padding` margin.
+2. **Shadow** — rendered as a separate `imagettftext()` pass, offset by `shadow.offsetX/Y`, drawn beneath everything else.
+3. **Stroke** — implemented as a per-pixel-offset replication loop around `imagettftext()` (which has no native stroke). Sits at the glyph edge so the main text doesn't cover the outline.
+4. **Main text** — final `imagettftext()` pass, on top of all the above.
+
+**Multi-line metrics:**
+
+Line spacing uses font-level metrics measured from a probe string (`'Hgjpqy0123456789'` — covers both tall caps and tall descenders). This avoids the per-string bbox quirk where `imagettfbbox()` under-reports the descender for strings without descender glyphs (e.g. `'PHPThumb 2.5'` has no `g`, `p`, `q`, `y` — the bbox returns a tiny descender). Probe-based measurement produces correct spacing for any input string.
 
 ```php
 // Simple caption
@@ -182,14 +204,29 @@ $thumb->text('PHPThumb', 'bottom-right', [
     'shadow' => ['enabled' => true],
 ]);
 
-// TTF + stroke
+// TTF with stroke, shadow, and rotation
 $thumb->text('Brand', 'top-left', [
     'font'   => '/path/to/brand.ttf',
     'size'   => 36,
     'color'  => '#222222',
+    'angle'  => -15,    // 15° clockwise on both backends
     'stroke' => ['enabled' => true, 'color' => '#FFFFFF', 'width' => 2],
+    'shadow' => ['enabled' => true, 'color' => '#000000', 'offsetX' => 2, 'offsetY' => 2],
+]);
+
+// Multi-line, right-aligned, with a background pill
+$thumb->text("© Acme\n© 2024", 'bottom-right', [
+    'size'       => 14,
+    'color'      => '#FFFFFF',
+    'align'      => 'right',
+    'lineHeight' => 1.4,
+    'background' => ['enabled' => true, 'color' => '#000000', 'padding' => 8, 'alpha' => 60],
 ]);
 ```
+
+**Backend parity note:** the GD and Imagick backends use opposite native rotation conventions. To preserve a consistent API, the Imagick backend negates `angle` internally, so `'angle' => -15` produces a 15° clockwise rotation on both backends. See [[Imagick API#text-overlay|the Imagick text overlay]] for details.
+
+**Known backend difference:** the GD backend renders text noticeably larger than Imagick at the same `size` value (typically ~25–35% larger on Linux, due to different DPI conventions in how each backend interprets the size). If you need pixel-identical output, scale the `size` value per backend in your calling code.
 
 ### Advanced Filter Wrappers
 
@@ -218,7 +255,6 @@ $thumb->edgeDetect()->contrast(-20);
 ```
 
 For GD-specific magic not covered by the wrappers (e.g. `IMG_FILTER_MEAN_REMOVAL`, `IMG_FILTER_COLORIZE`), call `imageFilter()` directly with the native constant.
-
 
 ### Pad
 
