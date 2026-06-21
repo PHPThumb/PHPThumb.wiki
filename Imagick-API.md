@@ -127,10 +127,27 @@ Renders `$text` onto the image using `ImagickDraw`.
 
 **Position keywords** — same 9-grid + aliases as the GD backend (see [[GD API#text-overlay|text overlay]]).
 
-**Options** — same as the GD backend, with the following Imagick-specific notes:
+**Options** — identical to the GD backend (size, color, font, angle, offsetX, offsetY, align, alpha, lineHeight, shadow, stroke, background). All options are honored identically across both backends.
 
-* `font` accepts both TTF paths and Imagick built-in font names (`'Courier'`, `'Helvetica'`, `'Times'`, etc.). Built-in fonts cannot be stroked reliably — pass a TTF if you need stroke.
-* `size` is in pixels (matches Imagick's `setFontSize()` semantics).
+**Imagick-specific notes:**
+
+* **`font`** accepts three shapes (matching the GD backend's font resolution strategy):
+  1. Explicit TTF file path — used directly if the file exists. If the file doesn't exist, the backend silently falls back to fontconfig (Imagick does not emit `E_USER_WARNING` like GD does).
+  2. fontconfig family name (no `/`, no file extension) — resolved via `fc-match`. Examples: `'sans-serif'`, `'DejaVu Sans'`, `'Liberation Serif'`.
+  3. Imagick built-in font name — `'Courier'`, `'Helvetica'`, `'Times'`, etc. **Built-in fonts cannot be stroked reliably** — pass a TTF if you need stroke.
+* **`size`** is in pixels (matches Imagick's `setFontSize()` semantics).
+* **`angle`** — the Imagick backend negates this value internally before passing it to `annotateImage()`, so positive angles produce counter-clockwise rotation (same direction as the GD backend). This is a library-level convention to keep the API consistent across backends, since Imagick's native convention is the opposite.
+
+**Draw order, per line:**
+
+1. **Background pill** — drawn once around the full multi-line block.
+2. **Shadow** — separate `annotateImage()` call with a shadow-only `ImagickDraw`.
+3. **Stroke** — separate `annotateImage()` call with a transparent-fill, stroke-only `ImagickDraw` (using `setStrokeWidth()`). Combining fill + stroke in a single call is unreliable across Imagick versions when fill alpha < 1.0.
+4. **Main text** — final `annotateImage()` call with the main fill `ImagickDraw`, no stroke.
+
+**Multi-line metrics:**
+
+Identical to GD: probe-based font measurement (`'Hgjpqy0123456789'`), measured `ascender + descender` with a 30% buffer + `2 × stroke_w` compensation. Lines never overlap regardless of input string.
 
 ```php
 // Built-in font, simple caption
@@ -140,15 +157,21 @@ $thumb->text('PHPThumb', 'bottom-right', [
     'shadow' => ['enabled' => true],
 ]);
 
-// TTF with stroke and background pill
+// TTF with stroke, shadow, rotation, and background pill
 $thumb->text('SALE', 'center', [
-    'font'  => '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',
-    'size'  => 48,
-    'color' => '#FF0000',
-    'stroke' => ['enabled' => true, 'color' => '#FFFFFF', 'width' => 2],
+    'font'       => '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',
+    'size'       => 48,
+    'color'      => '#FF0000',
+    'angle'      => -15,
+    'shadow'     => ['enabled' => true, 'color' => '#000000', 'offsetX' => 3, 'offsetY' => 3],
+    'stroke'     => ['enabled' => true, 'color' => '#FFFFFF', 'width' => 2],
     'background' => ['enabled' => true, 'color' => '#000000', 'padding' => 12, 'alpha' => 75],
 ]);
 ```
+
+**Backend parity note:** the GD and Imagick backends use opposite native rotation conventions. To preserve a consistent API, the Imagick backend negates `angle` internally, so `'angle' => -15` produces a 15° clockwise rotation on both backends. See [[GD API#text-overlay|the GD text overlay]] for the full option reference.
+
+**Known backend difference:** the GD backend renders text noticeably larger than Imagick at the same `size` value (typically ~25–35% larger on Linux, due to different DPI conventions in how each backend interprets the size). If you need pixel-identical output, scale the `size` value per backend in your calling code.
 
 ### Advanced Filter Wrappers
 
@@ -156,7 +179,7 @@ These are chainable, cross-backend convenience wrappers. The Imagick backend use
 
 | Method | Underlying Imagick method |
 |--------|---------------------------|
-| `grayscale(): Imagick` | `setImageColorspace(Imagick::COLORSPACE_GRAY)` |
+| `grayscale(): Imagick` | `modulateImage(100, 0, 100)` (saturation = 0) |
 | `brightness(int $level): Imagick` | `modulateImage(100 + $level, 100, 100)` |
 | `contrast(int $level): Imagick` | `contrastImage($level)` |
 | `blur(int\|float $amount = 1): Imagick` | `gaussianBlurImage(0, $amount)` |
@@ -216,3 +239,4 @@ The accessor list is identical to `\PHPThumb\GD`, with the obvious type substitu
 * The `interlace`, `alphaMaskColor`, `preserveAlpha`, `preserveTransparency`, and `transparencyMaskColor` options are no-ops on this backend — see [[Configuration]].
 * `setImageOpacity()` was removed in PECL Imagick 3.8.0; the bundled [[Plugins - Watermark|Watermark plugin]] uses `evaluateImage()` with `EVALUATE_MULTIPLY` on the alpha channel instead, so you don't need to do anything special.
 * Imagick instances must be explicitly destroyed for prompt memory release; the class destructor handles this for `getOldImage()` and `getWorkingImage()`, but if you call `setOldImage()` with your own `\Imagick` instance you retain ownership of it.
+* The text overlay's `angle` option is negated internally before being passed to `annotateImage()`, so the documented "positive = CCW" convention holds across both backends despite Imagick's opposite native convention.
