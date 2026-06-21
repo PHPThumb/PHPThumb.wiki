@@ -21,6 +21,9 @@ Both implement the abstract `\PHPThumb\PHPThumb` base class, so plugin authors a
 | Memory profile               | Whole image in PHP memory                                | Tile-based, generally lighter for very large images                      |
 | Plugin support               | ✅                                                       | ✅                                                                       |
 | Option support               | Full                                                     | Most; `interlace`, `alphaMaskColor`, `preserveAlpha`, `preserveTransparency`, `transparencyMaskColor` are no-ops on this backend |
+| Text rendering size          | ~25–35% larger than Imagick at the same `size` value on Linux (DPI convention difference) | Pixel-accurate; see [[GD API#text-overlay\|GD text overlay]] for the GD-side note |
+| Text rotation convention     | Native `imagettftext()` — positive = CCW                 | Native `annotateImage()` — positive = CW; **the `text()` wrapper negates `angle` internally** so `'angle' => -15` means 15° clockwise on both backends |
+| `text()` font warnings       | Emits `E_USER_WARNING` on bad paths before falling back  | Silently falls back via fontconfig; no warning                           |
 
 ## When to Pick GD
 
