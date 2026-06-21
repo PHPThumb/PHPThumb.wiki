@@ -211,7 +211,11 @@ $thumb->resize(800, 0)
       ->show();
 ```
 
-See [[GD API#text-overlay|text overlay]] for the full options surface.
+On systems with [fontconfig](https://www.freedesktop.org/wiki/Software/fontconfig/) installed (most Linux distributions, macOS, and BSDs), the backend automatically resolves a usable TTF font via `fc-match`. You don't need to provide a `'font'` path — pass the option only when you want a specific font. On systems without fontconfig, `text()` falls back to a scan of well-known system font paths (`/usr/share/fonts/dejavu/`, `/Library/Fonts/Arial.ttf`, `C:\Windows\Fonts\arial.ttf`, etc.); if none of those exist either, GD falls back to its built-in font, which ignores `size`, `angle`, `shadow`, and `stroke`.
+
+For full control over the text rendering — fonts, multi-line alignment with `align`/`lineHeight`, shadow direction, stroke width, background pills — see the [[GD API#text-overlay|text overlay section in the GD API reference]].
+
+For cross-backend parity notes (GD vs Imagick rotation direction, font size conventions, known size differences), see [[Backends]].
 
 ## Saving Images
 
