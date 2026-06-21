@@ -134,7 +134,7 @@ Renders `$text` onto the image using `ImagickDraw`.
 
 ```php
 // Built-in font, simple caption
-$thumb->text('© Acme', 'bottom-right', [
+$thumb->text('PHPThumb', 'bottom-right', [
     'size'   => 14,
     'color'  => '#FFFFFF',
     'shadow' => ['enabled' => true],
