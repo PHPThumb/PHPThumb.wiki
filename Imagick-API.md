@@ -125,7 +125,7 @@ $thumb->border(2, [200, 200, 200]);  // 2px light-grey frame
 #### `text(string $text, string $position = 'bottom-right', array $options = []): Imagick`
 Renders `$text` onto the image using `ImagickDraw`.
 
-**Position keywords** — same 9-grid + aliases as the GD backend (see [[GD API#text-overlay|text overlay]]).
+**Position keywords** — same 9-grid + aliases as the GD backend (see [text overlay](./GD-API#text-overlay)).
 
 **Options** — identical to the GD backend (size, color, font, angle, offsetX, offsetY, align, alpha, lineHeight, shadow, stroke, background). All options are honored identically across both backends.
 
@@ -169,7 +169,7 @@ $thumb->text('SALE', 'center', [
 ]);
 ```
 
-**Backend parity note:** the GD and Imagick backends use opposite native rotation conventions. To preserve a consistent API, the Imagick backend negates `angle` internally, so `'angle' => -15` produces a 15° clockwise rotation on both backends. See [[GD API#text-overlay|the GD text overlay]] for the full option reference.
+**Backend parity note:** the GD and Imagick backends use opposite native rotation conventions. To preserve a consistent API, the Imagick backend negates `angle` internally, so `'angle' => -15` produces a 15° clockwise rotation on both backends. See [the GD text overlay](./GD-API#text-overlay) for the full option reference.
 
 **Known backend difference:** the GD backend renders text noticeably larger than Imagick at the same `size` value (typically ~25–35% larger on Linux, due to different DPI conventions in how each backend interprets the size). If you need pixel-identical output, scale the `size` value per backend in your calling code.
 
@@ -211,7 +211,7 @@ The MIME type is derived from `Imagick::getImageFormat()` and includes entries f
 #### `save(string $file_name, ?string $format = null): Imagick`
 Writes the image to disk. `$format` is optional — if omitted, the source format is preserved. Plugins are executed automatically before write. Throws `\RuntimeException` if the destination directory isn't writable (and `correctPermissions` can't fix it).
 
-Unlike the GD backend, `save()` does not validate `$format` against a fixed list — it's passed straight through to ImageMagick, which will throw if it doesn't recognize the format. See the [[Installation#format-support-matrix|format support matrix]] for what your build supports.
+Unlike the GD backend, `save()` does not validate `$format` against a fixed list — it's passed straight through to ImageMagick, which will throw if it doesn't recognize the format. See the [format support matrix](./Installation#format-support-matrix) for what your build supports.
 
 #### `getImageAsString(): string`
 Returns the encoded image bytes as a string (via `Imagick::getImagesBlob()`) — useful for database storage or `<img>` data URIs.
