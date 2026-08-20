@@ -13,7 +13,7 @@ public function __construct(string $file_name, array $options = [], array $plugi
 ```
 
 * `$file_name` — absolute path to a local image, or a URL.
-* `$options`   — associative array of [[Configuration|library options]].
+* `$options`   — associative array of [library options](Configuration).
 * `$plugins`   — list of `\PHPThumb\PluginInterface` instances to run on `show()`/`save()`.
 
 Throws `\RuntimeException` if `ext-imagick` is not loaded, `\Exception` if the file doesn't exist, the format can't be detected, or the local ImageMagick build doesn't support the format.
