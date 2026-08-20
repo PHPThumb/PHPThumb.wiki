@@ -70,4 +70,4 @@ $thumb = new \PHPThumb\GD('/path/to/image.jpg', $options);
 
 ## Per-Call Options (text only)
 
-The `text()` method is the only manipulation method that accepts per-call options. See [[GD API#text-overlay|text overlay in the GD API]] for the full reference. The `lineHeight` option (multiplier on `size` for multi-line spacing) is the most recent addition and works identically on both backends.
+The `text()` method is the only manipulation method that accepts per-call options. See [text overlay in the GD API](../GD-API#text-overlay) for the full reference. The `lineHeight` option (multiplier on `size` for multi-line spacing) is the most recent addition and works identically on both backends.
