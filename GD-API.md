@@ -224,7 +224,7 @@ $thumb->text("© Acme\n© 2024", 'bottom-right', [
 ]);
 ```
 
-**Backend parity note:** the GD and Imagick backends use opposite native rotation conventions. To preserve a consistent API, the Imagick backend negates `angle` internally, so `'angle' => -15` produces a 15° clockwise rotation on both backends. See [[Imagick API#text-overlay|the Imagick text overlay]] for details.
+**Backend parity note:** the GD and Imagick backends use opposite native rotation conventions. To preserve a consistent API, the Imagick backend negates `angle` internally, so `'angle' => -15` produces a 15° clockwise rotation on both backends. See [the Imagick text overlay](./Imagick-API#text-overlay) for details.
 
 **Known backend difference:** the GD backend renders text noticeably larger than Imagick at the same `size` value (typically ~25–35% larger on Linux, due to different DPI conventions in how each backend interprets the size). If you need pixel-identical output, scale the `size` value per backend in your calling code.
 
