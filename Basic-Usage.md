@@ -12,7 +12,7 @@ Every example below shows **both** the GD and Imagick forms. The two are interch
 
 After manipulating an image, you can either output it directly to the browser with `show()` or write it to disk with `save()`.
 
-When calling `show()`, PHP Thumb sends a `Content-Type` header before the image data. This means you **cannot** show an image in the middle of a normal HTML page — output will have already started by the time the header is sent. (Same restriction as `session_start()` or `setcookie()`.) The standard workaround is a dedicated script — see [[#Showing Images|SHOWING IMAGES]] below.
+When calling `show()`, PHP Thumb sends a `Content-Type` header before the image data. This means you **cannot** show an image in the middle of a normal HTML page — output will have already started by the time the header is sent. (Same restriction as `session_start()` or `setcookie()`.) The standard workaround is a dedicated script — see [SHOWING IMAGES](#Showing-Images) below.
 
 When saving, make sure the target directory is writable by the web server, and prefer absolute paths over relative ones.
 
@@ -85,7 +85,7 @@ Result:
 
 ![adaptive 175x175](https://github.com/PHPThumb/PHPThumb/blob/master/examples/images/test-175x175-adaptive.jpg)
 
-For finer control over where the crop happens, see [[GD API#adaptiveResizePercent|`adaptiveResizePercent()`]] (or the Imagick equivalent on [[Imagick API]]).
+For finer control over where the crop happens, see [`adaptiveResizePercent()`](./GD-API#adaptiveResizePercent) (or the Imagick equivalent on [[Imagick API]]).
 
 ## Cropping
 
