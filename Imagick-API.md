@@ -237,6 +237,6 @@ The accessor list is identical to `\PHPThumb\GD`, with the obvious type substitu
 ## Backend-Specific Notes
 
 * The `interlace`, `alphaMaskColor`, `preserveAlpha`, `preserveTransparency`, and `transparencyMaskColor` options are no-ops on this backend — see [[Configuration]].
-* `setImageOpacity()` was removed in PECL Imagick 3.8.0; the bundled [[Plugins - Watermark|Watermark plugin]] uses `evaluateImage()` with `EVALUATE_MULTIPLY` on the alpha channel instead, so you don't need to do anything special.
+* `setImageOpacity()` was removed in PECL Imagick 3.8.0; the bundled [Watermark plugin](Plugins - Watermark) uses `evaluateImage()` with `EVALUATE_MULTIPLY` on the alpha channel instead, so you don't need to do anything special.
 * Imagick instances must be explicitly destroyed for prompt memory release; the class destructor handles this for `getOldImage()` and `getWorkingImage()`, but if you call `setOldImage()` with your own `\Imagick` instance you retain ownership of it.
 * The text overlay's `angle` option is negated internally before being passed to `annotateImage()`, so the documented "positive = CCW" convention holds across both backends despite Imagick's opposite native convention.
