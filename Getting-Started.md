@@ -122,4 +122,4 @@ The full list of options lives on the [[Configuration]] page. Most options are h
 
 Head over to [[Basic Usage]] for hands-on examples of resizing, cropping, rotating, and saving. The full set of runnable scripts lives in [[Examples]], and the [[Tests]] page documents how to run the dual backend test suites.
 
-For text overlay specifically (font/color/size/alignment/shadow/stroke/background), start with [[GD API#text-overlay|text overlay in the GD API]] — the option reference is identical for both backends, and cross-backend parity notes (rotation direction, font size conventions, font resolution) are documented inline.
+For text overlay specifically (font/color/size/alignment/shadow/stroke/background), start with [text overlay in the GD API](./GD-API#text-overlay) — the option reference is identical for both backends, and cross-backend parity notes (rotation direction, font size conventions, font resolution) are documented inline.
