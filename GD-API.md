@@ -215,7 +215,7 @@ $thumb->text('Brand', 'top-left', [
 ]);
 
 // Multi-line, right-aligned, with a background pill
-$thumb->text("© Acme\n© 2024", 'bottom-right', [
+$thumb->text("© PHPThumb\n© 2026", 'bottom-right', [
     'size'       => 14,
     'color'      => '#FFFFFF',
     'align'      => 'right',

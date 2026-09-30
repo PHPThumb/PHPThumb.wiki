@@ -203,7 +203,7 @@ $thumb = new \PHPThumb\GD('/path/to/photo.jpg');
 $thumb->resize(800, 0)
       ->sharpen()
       ->border(4, '#000000')
-      ->text('© Acme', 'bottom-right', [
+      ->text('© PHPThumb', 'bottom-right', [
           'size'  => 14,
           'color' => '#FFFFFF',
           'shadow' => ['enabled' => true],
