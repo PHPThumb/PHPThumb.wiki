@@ -241,7 +241,7 @@ $thumb->save('/path/to/new_image.png', 'PNG');
 Valid formats depend on your backend:
 
 * **GD**: `AVIF`, `GIF`, `JPEG` (or `JPG`), `PNG`, `WEBP`
-* **Imagick**: the formats listed above plus `BMP`, `HEIC`, `TIFF`, and any other format your local ImageMagick build supports. The GD `save()` validates against a fixed list; Imagick passes the format through to ImageMagick, which will throw if it doesn't recognize it.
+* **Imagick**: the formats listed above plus `BMP`, `HEIC`, `JXL`, `TIFF`, and any other format your local ImageMagick build supports. The GD `save()` validates against a fixed list; Imagick passes the format through to ImageMagick, which will throw if it doesn't recognize it.
 
 > **Heads up:** Converting from an alpha-capable format (PNG, WEBP) to one that doesn't support transparency (JPEG) may produce odd black matting. Flatten or pad onto a solid background first if that's an issue.
 

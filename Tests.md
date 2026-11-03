@@ -26,7 +26,7 @@ tests/
     │
     ├── ImagickPluginTest.php            # plugin dispatch via show(), execution order, in-plugin mutations
     ├── ImagickRemoteImageTest.php       # live URL fetching (gated on RUN_NETWORK_TESTS)
-    ├── ImagickFormatCoverageTest.php    # BMP / HEIC / TIFF coverage with graceful skip
+    ├── ImagickFormatCoverageTest.php    # BMP / HEIC / JXL / TIFF coverage with graceful skip
     │
     ├── ImagickOptionsTest.php           # default options include sharpenAmount / textFont / textDefaultSize
     ├── ImagickFlipTest.php              # flip() — directions, aliases, default, pixel invariants
@@ -187,7 +187,7 @@ Gated behind `RUN_NETWORK_TESTS=1`. Fetches a remote JPEG and verifies `getIsRem
 
 ### `ImagickFormatCoverageTest.php`
 
-The three "extended format" tests (BMP, HEIC, TIFF) live here instead of `ImagickTest.php` so that running the suite without the extra fixtures doesn't generate false failures — each test skips individually if its fixture is absent. To enable, drop `test.bmp`, `test.heic`, and `test.tiff` into `tests/resources/`.
+The three "extended format" tests (BMP, HEIC, JXL, TIFF) live here instead of `ImagickTest.php` so that running the suite without the extra fixtures doesn't generate false failures — each test skips individually if its fixture is absent. To enable, drop `test.bmp`, `test.heic`, and `test.tiff` into `tests/resources/`.
 
 ### `ImagickOptionsTest.php`, `ImagickFlipTest.php`, `ImagickGammaTest.php`, `ImagickAutoOrientTest.php`, `ImagickBorderTest.php`, `ImagickTextTest.php`, `ImagickFiltersTest.php`
 
@@ -204,7 +204,7 @@ If you add a new manipulation method, the convention is:
 1. **Add tests under both backends** — one file per feature, not one monolithic file. Pick a name from `{Flip, Gamma, Sharpen, AutoOrient, Border, Text, Filters, Options}Test.php` and place it next to the other backend's counterpart. Both should have the same `markTestSkipped` guard at the top of `setUp()` for Imagick.
 2. **Use `#[DataProvider]` attributes**, not `@dataProvider` doc-comments (PHPUnit 11 deprecation; required in 12).
 3. **Use `assertEquals` (loose) on float-returning dimension calculations**, not `assertSame` (strict).
-4. **Skip tests that require fixtures you can't ship** — drop the test into the right `*Format*` or `*Coverage*` file (e.g., HEIC/BMP/TIFF) rather than failing the suite.
+4. **Skip tests that require fixtures you can't ship** — drop the test into the right `*Format*` or `*Coverage*` file (e.g., HEIC/BMP/JXL/TIFF) rather than failing the suite.
 5. **Gated network access goes through `RUN_NETWORK_TESTS=1`** — both for live URLs and for remote-image tests in the load paths.
 6. **TTF-dependent tests use `markTestSkipped` when no font is found** — the standard pattern is in `GDTextTest::findSystemTtf()` / `ImagickTextTest::findSystemTtf()`.
 

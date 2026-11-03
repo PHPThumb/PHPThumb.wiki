@@ -67,7 +67,7 @@ PHP Thumb now ships with a second backend, `\PHPThumb\Imagick`, alongside the ex
 **Highlights:**
 
 * New `\PHPThumb\Imagick` class with the full set of manipulation methods (`resize`, `adaptiveResize*`, `crop`, `cropFromCenter`, `rotateImage*`, `pad`, `imageFilter`, `show`, `save`, `getImageAsString`).
-* Additional format support: **BMP, HEIC, TIFF**, plus anything else your local ImageMagick build was compiled with.
+* Additional format support: **BMP, JXL, TIFF**, plus anything else your local ImageMagick build was compiled with.
 * Higher-quality resampling and rotation than the GD backend.
 * All bundled plugins ([[Plugins - Reflection|Plugins---Reflection]], [[Plugins - Trim|Plugins---Trim]], [[Plugins - Watermark|Plugins---Watermark]]) auto-dispatch to the matching backend branch.
 * Watermark plugin now accepts a `GD|Imagick` instance as the watermark source — previously GD-only.

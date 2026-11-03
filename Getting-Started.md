@@ -18,7 +18,7 @@ That's all you need — PSR-4 autoloading takes care of the rest.
 PHP Thumb exposes two backend classes. They have the same public API; the only difference is which PHP image extension they wrap.
 
 * `\PHPThumb\GD` — uses `ext-gd`. Ships with PHP, no extra setup, broadly compatible.
-* `\PHPThumb\Imagick` — uses `ext-imagick` (ImageMagick). Higher-quality resampling, additional formats (BMP, HEIC, TIFF), better rotation.
+* `\PHPThumb\Imagick` — uses `ext-imagick` (ImageMagick). Higher-quality resampling, additional formats (BMP, HEIC, JXL, TIFF), better rotation.
 
 You select the backend by which class you instantiate. There is no runtime flag or configuration toggle.
 

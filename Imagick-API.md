@@ -206,7 +206,7 @@ Centers the current image on a canvas of the given dimensions, filling the surro
 #### `show(bool $raw_data = false): Imagick`
 Outputs the image directly to the browser. Sends the appropriate `Content-Type` header unless `$raw_data` is `true`. Plugins are executed automatically before output. Throws `\RuntimeException` if headers have already been sent (and we're not running on the CLI).
 
-The MIME type is derived from `Imagick::getImageFormat()` and includes entries for AVIF, GIF, JPEG, PNG, WEBP, BMP, HEIC, and TIFF (plus any other format your ImageMagick build recognizes — defaults to `image/<format>`).
+The MIME type is derived from `Imagick::getImageFormat()` and includes entries for AVIF, GIF, JPEG, PNG, WEBP, BMP, HEIC, JXL, and TIFF (plus any other format your ImageMagick build recognizes — defaults to `image/<format>`).
 
 #### `save(string $file_name, ?string $format = null): Imagick`
 Writes the image to disk. `$format` is optional — if omitted, the source format is preserved. Plugins are executed automatically before write. Throws `\RuntimeException` if the destination directory isn't writable (and `correctPermissions` can't fix it).

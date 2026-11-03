@@ -13,7 +13,7 @@ Both implement the abstract `\PHPThumb\PHPThumb` base class, so plugin authors a
 | ---------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------ |
 | PHP extension required       | `ext-gd`                                                 | `ext-imagick` (any PECL Imagick 3.x release)                             |
 | Ships with stock PHP?        | Yes                                                      | No — must be installed separately                                        |
-| Format support               | JPEG, PNG, GIF, WEBP, AVIF                               | JPEG, PNG, GIF, WEBP, AVIF, **BMP, HEIC, TIFF** + whatever ImageMagick was built with |
+| Format support               | JPEG, PNG, GIF, WEBP, AVIF                               | JPEG, PNG, GIF, WEBP, AVIF, **BMP, HEIC, JXL, TIFF** + whatever ImageMagick was built with |
 | Resampling quality           | Bilinear (good)                                          | Higher-quality filters (better)                                          |
 | Rotation quality             | `imagerotate()`; black corners on non-square rotations   | `Imagick::rotateImage()`; clean corners, configurable fill color         |
 | Loading from raw bytes       | ✅ (`STRING` format)                                      | ❌ (file path or URL only)                                                |
@@ -34,7 +34,7 @@ Both implement the abstract `\PHPThumb\PHPThumb` base class, so plugin authors a
 
 ## When to Pick Imagick
 
-* You process BMP, HEIC, or TIFF files (camera RAW workflows, scanned documents).
+* You process BMP, HEIC, JXL, or TIFF files (camera RAW workflows, scanned documents).
 * You need noticeably better downscaling quality on large source images.
 * Rotation is a hot path and you can't tolerate GD's black-corner artifacts.
 * Your server already has ImageMagick installed for other reasons (e.g. `convert`, `magick` CLI).

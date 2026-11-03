@@ -62,6 +62,7 @@ If you're not using Composer, register a PSR-4 autoloader (e.g. via `spl_autoloa
 | AVIF   | ✅ (PHP 8.2+ with AVIF support) | ✅ |
 | BMP    | ❌ | ✅      |
 | HEIC   | ❌ | ✅ (requires libheif in ImageMagick) |
+| JXL    | ❌ | ✅ (requires libjxl in ImageMagick) |
 | TIFF   | ❌ | ✅      |
 
 The actual format list available on the Imagick backend depends on what your local ImageMagick build was compiled with. Run `php -r "print_r((new \Imagick())->queryFormats());"` to see the full list.

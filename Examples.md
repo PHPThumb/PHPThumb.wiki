@@ -161,7 +161,7 @@ For repeated fetches in production code, download to disk first and pass the loc
 `save_differentformat.php` is backend-portable, but the *list* of valid `$format` values differs:
 
 * **GD**: `AVIF`, `GIF`, `JPEG` (or `JPG`), `PNG`, `WEBP`. Argument is case-insensitive — `'png'` and `'PNG'` both work.
-* **Imagick**: those plus `BMP`, `HEIC`, `TIFF`, and any other format your local ImageMagick build supports. The argument is passed straight through to ImageMagick, which will throw if it doesn't recognize it.
+* **Imagick**: those plus `BMP`, `HEIC`, `JXL`, `TIFF`, and any other format your local ImageMagick build supports. The argument is passed straight through to ImageMagick, which will throw if it doesn't recognize it.
 
 See [[Installation]] for the full picture, including ImageMagick build dependencies for HEIC and TIFF.
 

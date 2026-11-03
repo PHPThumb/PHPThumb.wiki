@@ -380,7 +380,7 @@ Exception: Your ImageMagick installation does not support HEIC image types
 ```
 
 ### Cause
-You're trying to load or save a format (commonly HEIC, TIFF, or RAW variants) that your local ImageMagick build wasn't compiled with. PHPThumb checks `Imagick::queryFormats()` up front for the source format, but `save()` doesn't validate the target format against this list — so this error can also surface when *saving* to an unsupported format.
+You're trying to load or save a format (commonly HEIC, JXL, TIFF, or RAW variants) that your local ImageMagick build wasn't compiled with. PHPThumb checks `Imagick::queryFormats()` up front for the source format, but `save()` doesn't validate the target format against this list — so this error can also surface when *saving* to an unsupported format.
 
 ### Solution
 Check what's supported on your build:
@@ -390,7 +390,7 @@ $imagick = new \Imagick();
 print_r($imagick->queryFormats());
 ```
 
-If the format you need is missing, install the corresponding ImageMagick delegate library (for HEIC, that's `libheif`; for TIFF, `libtiff`; etc.) and rebuild ImageMagick + ext-imagick.
+If the format you need is missing, install the corresponding ImageMagick delegate library (for HEIC, that's `libheif`; for JXL, `libjxl`; for TIFF, `libtiff`; etc.) and rebuild ImageMagick + ext-imagick.
 
 As an alternative, the GD backend supports a fixed, well-known set of formats (JPEG, PNG, GIF, WEBP, AVIF) that map directly onto widely-available system libraries — see the [format support matrix](Installation#format-support-matrix).
 
