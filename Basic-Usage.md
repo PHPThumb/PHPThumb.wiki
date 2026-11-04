@@ -16,6 +16,8 @@ When calling `show()`, PHP Thumb sends a `Content-Type` header before the image 
 
 When saving, make sure the target directory is writable by the web server, and prefer absolute paths over relative ones.
 
+Both `show()` and `save()` apply the configured encoder quality for the output format — see [Output Quality](#output-quality) below.
+
 ## Resizing
 
 There are three primary ways to resize an image with the library.
@@ -217,6 +219,71 @@ For full control over the text rendering — fonts, multi-line alignment with `a
 
 For cross-backend parity notes (GD vs Imagick rotation direction, font size conventions, known size differences), see [[Backends]].
 
+## Output Quality
+
+Every format has its own quality option, and they're applied by both `show()` and `save()`:
+
+| Option | Backend | Default | Controls |
+|--------|---------|---------|----------|
+| `jpegQuality` | GD & Imagick | `100` | JPEG output quality |
+| `jxlQuality` | Imagick | `90` | JPEG XL output quality |
+| `webpQuality` | GD & Imagick | `100` | WebP output quality |
+| `avifQuality` | GD & Imagick | `100` | AVIF output quality |
+
+```php
+$thumb = new \PHPThumb\GD('/path/to/image.jpg', [
+    'jpegQuality' => 85,
+    'webpQuality' => 85,
+]);
+```
+
+The 0–100 scale is **not** interchangeable between codecs — each maps it onto a different internal parameter (libjpeg quantization tables, libwebp VBR quality, an AV1 quantizer, libjxl `distance`). `quality 80` in JPEG and `quality 80` in JXL are two different things that merely share an integer. That's why `jxlQuality` is a separate option and deliberately does **not** fall back to `jpegQuality`.
+
+Passing `null` for any quality option means "apply no quality setting" and leaves the codec's own default in place — it is **not** the same as a quality of `0`.
+
+### Quality presets
+
+For a one-call solution that produces a comparable *perceptual* result across formats, use a preset:
+
+```php
+$thumb = new \PHPThumb\GD('/path/to/image.jpg');
+$thumb->setQualityPreset('medium')
+      ->resize(800, 0)
+      ->save('/path/to/image.webp', 'WEBP');
+```
+
+Or as a constructor option:
+
+```php
+$thumb = new \PHPThumb\GD('/path/to/image.jpg', [
+    'qualityPreset' => 'medium',
+]);
+```
+
+| Preset | jpeg | webp | avif | jxl | Meaning |
+|--------|------|------|------|-----|---------|
+| `off` | `null` | `null` | `null` | `null` | No quality applied; each codec's own default |
+| `max` | 100 | 100 | 100 | 100 | Maximum quality each codec offers |
+| `high` | 90 | 88 | 65 | 90 | Visually near-lossless |
+| `medium` | 80 | 78 | 50 | 78 | Good quality; typical for web delivery |
+| `low` | 65 | 62 | 35 | 62 | Aggressive compression; small files |
+
+Notes:
+
+- The top tier is named **`max`**, not `lossless` — JPEG and WebP remain lossy at their maximum quality; only AVIF and JXL can reach true lossless.
+- The preset is expanded **before** your own options, so an explicit per-format value always wins:
+
+  ```php
+  $thumb = new \PHPThumb\Imagick('photo.jpg', [
+      'qualityPreset' => 'low',
+      'jpegQuality'   => 92,   // overrides the preset for JPEG only
+  ]);
+  ```
+
+- GD has no JPEG XL codec, so presets leave `jxlQuality` untouched on the GD backend.
+
+See [[Configuration]] for the full option reference and [[Quality Presets]] for the per-codec tuning details.
+
 ## Saving Images
 
 Pass the full absolute path to `save()`:
@@ -244,6 +311,26 @@ Valid formats depend on your backend:
 * **Imagick**: the formats listed above plus `BMP`, `HEIC`, `JXL`, `TIFF`, and any other format your local ImageMagick build supports. The GD `save()` validates against a fixed list; Imagick passes the format through to ImageMagick, which will throw if it doesn't recognize it.
 
 > **Heads up:** Converting from an alpha-capable format (PNG, WEBP) to one that doesn't support transparency (JPEG) may produce odd black matting. Flatten or pad onto a solid background first if that's an issue.
+
+### JPEG XL output (Imagick only)
+
+JPEG XL is the successor to JPEG and is supported on the Imagick backend. It has its own quality option, because its encoder parameter is not interchangeable with JPEG's:
+
+```php
+$thumb = new \PHPThumb\Imagick('/path/to/image.jpg', [
+    'jxlQuality' => 90,
+]);
+
+$thumb->resize(1200, 0)->save('/path/to/image.jxl', 'JXL');
+```
+
+Or use a preset, which picks a per-codec value producing a comparable perceptual result:
+
+```php
+(new \PHPThumb\Imagick('/path/to/image.jpg'))
+    ->setQualityPreset('high')
+    ->save('/path/to/image.jxl', 'JXL');
+```
 
 ## Showing Images
 

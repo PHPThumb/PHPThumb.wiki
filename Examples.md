@@ -1,6 +1,6 @@
 # Examples
 
-The `examples/` directory contains **29 runnable PHP scripts** that demonstrate each piece of the library. Most work with **both** `\PHPThumb\GD` and `\PHPThumb\Imagick`; two are GD-only for reasons explained in **GD-only examples** below. The 13 examples added in 2.5.0 are flagged with ✨ in the table.
+The `examples/` directory contains **31 runnable PHP scripts** that demonstrate each piece of the library. Most work with **both** `\PHPThumb\GD` and `\PHPThumb\Imagick`; two are GD-only for reasons explained in **GD-only examples** below. The 15 examples added in 2.5.0 are flagged with ✨ in the table.
 
 ## Running the Examples
 
@@ -53,6 +53,7 @@ See [[Backends]] for guidance on which to pick. Plugins auto-dispatch internally
 | File | What it shows | Backend |
 | ---- | ------------- | ------- |
 | `save_differentformat.php` | Save to a format other than the source (JPEG → PNG) | Either |
+| `save_jxl.php` | Write JPEG XL output with its own `jxlQuality` knob | **Imagick only** ⚠️ |
 | `remote_image_resize.php` | Load directly from a URL, then resize | Either |
 | `image_filter.php` | Built-in image filter (`IMG_FILTER_COLORIZE`) | **GD only** ⚠️ |
 
@@ -92,6 +93,12 @@ See [[Backends]] for guidance on which to pick. Plugins auto-dispatch internally
 | `text_styled.php` | Stylized caption with shadow, stroke, and rotated angle. Center-anchored, large display-style text. | Either |
 | `text_multiline.php` | Multi-line caption with per-line `align` (`right`), `lineHeight` option, and a semi-transparent background pill. | Either |
 | `text_rotation.php` | Demonstrates cross-backend rotation parity: `'angle' => -15` produces 15° clockwise on both GD and Imagick. | Either |
+
+### Output Quality ✨ (new in 2.5.0)
+
+| File | What it shows | Backend |
+| ---- | ------------- | ------- |
+| `quality_preset.php` | Apply a named quality preset (`off` / `max` / `high` / `medium` / `low`) that picks a perceptually comparable value per codec | Either |
 
 ## GD-only Examples
 
@@ -188,6 +195,64 @@ This example writes to a relative path (`'test.png'`), so it depends on the curr
 ```php
 $thumb->save('/var/www/thumbnails/test.png', 'png');
 ```
+
+### `save_jxl.php` — JPEG XL Output (Imagick only)
+
+JPEG XL is the successor to JPEG, and ImageMagick can encode it. The example is pinned to Imagick because GD has no JXL codec:
+
+```php
+$backend = PHPThumb\Imagick::class;
+
+$thumb = new $backend(__DIR__ . '/../tests/resources/test.jpg', [
+    'jxlQuality' => 90,
+]);
+
+$thumb->resize(1200, 0)->save(__DIR__ . '/../tests/resources/test.jxl', 'JXL');
+```
+
+The `jxlQuality` option is deliberately **separate** from `jpegQuality` — the two codecs' quality scales are not interchangeable, and there is no fallback between them. See [[Configuration#quality-options-are-per-format-not-interchangeable]] for the details.
+
+If your ImageMagick build lacks the JXL delegate, the example will throw an `ImagickException` on write; the format is only available when ImageMagick was compiled with `libjxl` support.
+
+### `quality_preset.php` — One-Call Quality Tiers
+
+Quality numbers aren't comparable between codecs, so the library ships with presets that pick per-codec values producing a comparable *perceptual* result:
+
+```php
+$backend = PHPThumb\GD::class;
+
+$thumb = new $backend(__DIR__ . '/../tests/resources/test.jpg');
+$thumb->setQualityPreset('medium')
+      ->resize(800, 0)
+      ->save(__DIR__ . '/../tests/resources/test-medium.webp', 'WEBP');
+```
+
+| Preset | jpeg | webp | avif | jxl | Meaning |
+|--------|------|------|------|-----|---------|
+| `off` | `null` | `null` | `null` | `null` | No quality applied; each codec's own default |
+| `max` | 100 | 100 | 100 | 100 | Maximum quality each codec offers |
+| `high` | 90 | 88 | 65 | 90 | Visually near-lossless |
+| `medium` | 80 | 78 | 50 | 78 | Good quality; typical for web delivery |
+| `low` | 65 | 62 | 35 | 62 | Aggressive compression; small files |
+
+The same thing can be done via the constructor:
+
+```php
+$thumb = new $backend(__DIR__ . '/../tests/resources/test.jpg', [
+    'qualityPreset' => 'medium',
+]);
+```
+
+The preset is expanded **before** your own options, so an explicit per-format value always wins:
+
+```php
+$thumb = new $backend(__DIR__ . '/../tests/resources/test.jpg', [
+    'qualityPreset' => 'low',
+    'jpegQuality'   => 92,   // overrides the preset for JPEG only
+]);
+```
+
+Preset names are matched case-insensitively after trimming (`'MAX'`, `' Max '` both work); an unknown name throws `\InvalidArgumentException`.
 
 ### `rotate_basic.php`
 

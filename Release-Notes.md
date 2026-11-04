@@ -23,6 +23,7 @@ This release adds a broad set of new manipulation methods to both `\PHPThumb\GD`
 | `edgeDetect()` | ✅ | ✅ | Convenience: edge-detect filter |
 | `emboss()` | ✅ | ✅ | Convenience: emboss filter |
 | `smooth(int $level = 1)` | ✅ | ✅ | Convenience: smoothing pass |
+| `setQualityPreset(string $preset)` | ✅ | ✅ | Apply a named quality preset (`off`/`max`/`high`/`medium`/`low`) |
 
 The convenience wrappers are thin aliases over `imageFilter()` for the GD backend and the corresponding Imagick methods for the Imagick backend — they exist to make chainable, discoverable code without forcing callers to remember the IMG_FILTER_* vs Imagick::FILTER_* constant split.
 
@@ -34,21 +35,105 @@ The default `getOptions()` array on both backends now includes:
 * `textFont` (string|null, default `null`) — default TTF path used by `text()` when no per-call font is given.
 * `textDefaultSize` (int, default `12`) — fallback font size for `text()`.
 
+The Imagick backend additionally includes:
+
+* `jxlQuality` (int|null, default `90`) — JPEG XL output quality. Independent of `jpegQuality`; see [Output quality](#output-quality) below.
+
 These are additive — no existing key was renamed or removed. Code that does strict equality on `getOptions()` output (i.e. test assertions) will need to be updated to include the new keys.
 
-## Examples
+## Output quality
 
-Thirteen new [examples](https://github.com/PHPThumb/PHPThumb/wiki/Examples) added under `examples/`:
+Every format now has its own independent quality option, and both `show()` and `save()` apply it:
+
+| Option | GD | Imagick | Default | Controls |
+| ------ | -- | ------- | ------- | -------- |
+| `jpegQuality` | ✅ | ✅ | `100` | JPEG output quality |
+| `webpQuality` | ✅ | ✅ | `100` | WebP output quality |
+| `avifQuality` | ✅ | ✅ | `100` | AVIF output quality |
+| `jxlQuality` | ❌ | ✅ | `90` | JPEG XL output quality |
+
+**The 0–100 scale is not interchangeable between codecs.** Each maps it onto a different internal parameter:
+
+| Format | Codec parameter | Notes |
+| ------ | --------------- | ----- |
+| JPEG | libjpeg quantization table scale | `100` is still **lossy** (DCT rounding, chroma subsampling) |
+| WebP | libwebp VBR quality target | `100` is still **lossy** |
+| AVIF | AV1 quantizer (0–63, inverted) | `100` selects quantizer `0` — **mathematically lossless** |
+| JXL | libjxl `distance` (inverted) | `100` selects distance `0` — **mathematically lossless** |
+
+Because the curves differ, `quality 80` in JPEG and `quality 80` in JXL are two different things that merely share an integer. At comparable perceptual quality, typical file sizes rank roughly `JXL ≈ AVIF < WebP < JPEG`. This is why `jxlQuality` is a separate option and deliberately does **not** fall back to `jpegQuality` — reusing one format's setting for another silently mis-sets the encoder.
+
+### Quality presets
+
+Because the raw numbers aren't comparable, a small table of presets ships with the library, picking per-codec values that produce a comparable *perceptual* result:
+
+```php
+$thumb = new \PHPThumb\Imagick('photo.jpg');
+$thumb->setQualityPreset('medium')
+      ->resize(800, 0)
+      ->save('photo.webp', 'WEBP');
+```
+
+Or via the constructor / `setOptions()`:
+
+```php
+$thumb = new \PHPThumb\Imagick('photo.jpg', ['qualityPreset' => 'medium']);
+```
+
+| Preset | jpeg | webp | avif | jxl | Meaning |
+| ------ | ---- | ---- | ---- | --- | ------- |
+| `off` | `null` | `null` | `null` | `null` | No quality applied; each codec's own default |
+| `max` | `100` | `100` | `100` | `100` | Maximum quality each codec offers |
+| `high` | `90` | `88` | `65` | `90` | Visually near-lossless |
+| `medium` | `80` | `78` | `50` | `78` | Good quality; typical for web delivery |
+| `low` | `65` | `62` | `35` | `62` | Aggressive compression; small files |
+
+The top tier is named **`max`**, not `lossless` — JPEG and WebP remain lossy at their maximum quality; only AVIF and JXL can reach true lossless.
+
+The preset is expanded **before** your own options, so an explicit per-format value always wins:
+
+```php
+$thumb = new \PHPThumb\Imagick('photo.jpg', [
+    'qualityPreset' => 'low',
+    'jpegQuality'   => 92,   // overrides the preset for JPEG only
+]);
+```
+
+Preset names are matched case-insensitively after trimming (`'MAX'`, `' Max '` both work); an unknown name throws `\InvalidArgumentException`.
+
+### `null` means "codec default"
+
+All four quality options accept `null`, which means "apply no quality setting" and leaves the codec's own default in place. This is **not** the same as a quality of `0`:
+
+* **GD** — `null` maps to the `-1` sentinel that `imagejpeg()`, `imagewebp()` and `imageavif()` accept for "use the default".
+* **Imagick** — `null` skips the `setImageCompressionQuality()` call entirely.
+
+### JPEG XL output
+
+JPEG XL is the successor to JPEG and is supported on the Imagick backend. It has its own quality option because its encoder parameter is not interchangeable with JPEG's:
+
+```php
+$thumb = new \PHPThumb\Imagick('photo.jpg', ['jxlQuality' => 90]);
+$thumb->resize(1200, 0)->save('photo.jxl', 'JXL');
+```
+
+Note that `jxlQuality` defaults to `90` rather than `100`: at `100`, ImageMagick's JXL coder selects distance `0`, which produces lossless output and disproportionately large files.
+
+## New examples
+
+Fifteen new [examples](https://github.com/PHPThumb/PHPThumb/wiki/Examples) added under `examples/`:
 
 * `auto_orient.php`
 * `flip_horizontal.php` / `flip_vertical.php` / `flip_both.php`
 * `sharpen.php`
 * `gamma.php`
 * `border.php` / `border_thick.php`
-* `text_basic.php` / `text_styled.php` / `text_multiline.php`
+* `text_basic.php` / `text_styled.php` / `text_multiline.php` / `text_rotation.php`
 * `advanced_filters.php` / `filter_incantations.php`
+* `quality_preset.php`
+* `save_jxl.php` *(Imagick only — GD has no JPEG XL codec)*
 
-Each follows the existing `$backend` switch pattern and works with both backends.
+Each follows the existing `$backend` switch pattern and works with both backends, except `save_jxl.php`, which is pinned to Imagick.
 
 ## Tests
 
@@ -56,7 +141,12 @@ New `GD*.php` and a parallel `Imagick*.php` cover the new methods. Both classes 
 
 ## Migration from 2.4
 
-There are **no breaking changes**. Code written against 2.4 continues to work unchanged on 2.5. The only adjustment required is updating strict `getOptions()` equality checks in tests.
+There are **no breaking changes** to method signatures — code written against 2.4 continues to work unchanged on 2.5. Adjustments to be aware of:
+
+* Update strict `getOptions()` equality checks in tests to include `sharpenAmount`, `textFont`, `textDefaultSize` (both backends) and `jxlQuality` (Imagick only).
+* If you were relying on `jpegQuality` also governing JXL output on the Imagick backend, set `jxlQuality` explicitly — the two are now independent, and `jxlQuality` defaults to `90`.
+* Quality options are now honoured by `show()` as well as `save()`. Previously, streamed output silently ignored them.
+* The quality options now accept `null` ("use the codec's default"), which is distinct from a quality of `0`.
 
 ***
 
