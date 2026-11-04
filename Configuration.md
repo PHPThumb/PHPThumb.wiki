@@ -38,6 +38,7 @@ Only the keys you provide are overridden — everything else keeps its default. 
 | ----------------------- | --------------- | -------------------- | -- | ------- | ---------------------------------------------------------------------------------------------------- |
 | `resizeUp`              | `bool`          | `false`              | ✅ | ✅      | Allow upscaling images smaller than the target dimensions.                                           |
 | `jpegQuality`           | `int`           | `100`                | ✅ | ✅      | JPEG output quality (1–100). Higher = better quality, larger file.                                   |
+| `jxlQuality`           | `int`           | `100`                | ❌ | ✅      | JXL output quality (1–100). Higher = better quality, larger file.                                   |
 | `webpQuality`           | `int`           | `100`                | ✅ | ✅      | WebP output quality (1–100).                                                                         |
 | `avifQuality`           | `int`           | `100`                | ✅ | ✅      | AVIF output quality (1–100).                                                                         |
 | `correctPermissions`    | `bool`          | `false`              | ✅ | ✅      | Attempt to `chmod` the target directory to 0777 if it isn't writable.                                |
