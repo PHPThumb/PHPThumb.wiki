@@ -396,6 +396,80 @@ As an alternative, the GD backend supports a fixed, well-known set of formats (J
 
 ---
 
+## Output quality is ignored, or the file is much larger than expected
+
+### Symptoms
+- A `jpegQuality` / `webpQuality` / `avifQuality` / `jxlQuality` option appears to have no effect
+- Output files are unexpectedly large
+- A JXL file comes out lossless-sized when a smaller file was expected
+
+### Cause
+Most often one of three things:
+
+1. **The quality number was copied between formats.** The 0–100 scale is *not* interchangeable between codecs — each maps it onto a different internal parameter:
+
+   | Format | Codec parameter | Notes |
+   | ------ | --------------- | ----- |
+   | JPEG | libjpeg quantization table scale | `100` is still **lossy** (DCT rounding, chroma subsampling) |
+   | WebP | libwebp VBR quality target | `100` is still **lossy** |
+   | AVIF | AV1 quantizer (0–63, inverted) | `100` selects quantizer `0` — **mathematically lossless** |
+   | JXL | libjxl `distance` (inverted) | `100` selects distance `0` — **mathematically lossless** |
+
+   `quality 80` in JPEG and `quality 80` in JXL are two different things that merely share an integer. At comparable perceptual quality, typical file sizes rank roughly `JXL ≈ AVIF < WebP < JPEG`.
+
+2. **The quality is `100` on a modern codec.** AVIF and JXL both select *lossless* encoding at `100`, which is several times larger than a lossy encode of the same image. For JPEG XL specifically, `PHPThumb`'s default is `90` (visually near-lossless) precisely to avoid this.
+
+3. **The option was set on the wrong backend.** `jxlQuality` only exists on the Imagick backend — GD has no JPEG XL codec at all.
+
+### Solution
+Set the value for the format you are actually writing, and use the preset table when you want comparable output across formats:
+
+```php
+$thumb = new \PHPThumb\Imagick('photo.jpg', [
+    'jpegQuality' => 80,   // JPEG
+    'webpQuality' => 78,   // WebP
+    'avifQuality' => 50,   // AVIF
+    'jxlQuality'  => 78,   // JXL
+]);
+```
+
+Or let the library pick per-codec values for you:
+
+```php
+$thumb = new \PHPThumb\Imagick('photo.jpg', ['qualityPreset' => 'medium']);
+```
+
+See [[Configuration#quality-presets]] for the full preset table and [[Basic Usage#output-quality]] for a summary.
+
+> **Note:** `null` means "apply no quality setting" and leaves the codec's own default in place. It is *not* the same as a quality of `0`.
+
+---
+
+## "Unknown quality preset" exception
+
+### Symptoms
+```
+InvalidArgumentException: Unknown quality preset: "lossless". Expected one of: off, max, high, medium, low.
+```
+
+### Cause
+The preset names are `off`, `max`, `high`, `medium` and `low`. There is deliberately no `lossless` preset, because JPEG and WebP remain lossy at their maximum quality — only AVIF and JXL can reach true lossless — and the name would promise something two of the four formats cannot deliver.
+
+### Solution
+Use one of the supported names (matched case-insensitively after trimming, so `'MAX'` and `' Max '` both work):
+
+```php
+$thumb->setQualityPreset('max');
+```
+
+If you genuinely want lossless output for a specific format, set that format's option to `100` directly:
+
+```php
+$thumb = new \PHPThumb\Imagick('photo.jpg', ['jxlQuality' => 100]);
+```
+
+---
+
 ## Contributing
 
 Found an issue not listed here? Please open an issue or submit a PR to this wiki page. Include:
