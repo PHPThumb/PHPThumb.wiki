@@ -1,6 +1,6 @@
 # Examples
 
-The `examples/` directory contains **31 runnable PHP scripts** that demonstrate each piece of the library. Most work with **both** `\PHPThumb\GD` and `\PHPThumb\Imagick`; two are GD-only for reasons explained in **GD-only examples** below. The 15 examples added in 2.5.0 are flagged with ✨ in the table.
+The `examples/` directory contains **32 runnable PHP scripts** that demonstrate each piece of the library. Most work with **both** `\PHPThumb\GD` and `\PHPThumb\Imagick`; two are GD-only for reasons explained in **GD-only examples** below. The 15 examples added in 2.5.0 are flagged with ✨ in the table.
 
 ## Running the Examples
 
@@ -17,7 +17,7 @@ Examples that call `show()` write the resulting image to stdout. The save-relate
 Every portable example picks its backend with a single line near the top:
 
 ```php
-// Pick your backend: PHPThumb\GD (default) or PHPThumb\Imagick.
+// Pick your backend: PHPThumb\GD (default) or PHPThumb\Imagick::class.
 $backend = PHPThumb\GD::class;
 // $backend = PHPThumb\Imagick::class;
 ```
@@ -106,7 +106,7 @@ Two examples are pinned to GD via a forced `$backend = PHPThumb\GD::class;` plus
 
 ### `crop_basic_fromstring.php`
 
-This is the canonical "load from a database column / data URI" pattern. The GD backend detects that the input is raw bytes (rather than a file path or URL) by trying `getimagesize()` on it, and routes to `imagecreatefromstring()`. The Imagick backend doesn't do this — it always tries to resolve the input as a path.
+This is the canonical "load from a database column / data URI" pattern. The GD backend detects that the input is raw bytes (rather than a file path or URL) and routes to `imagecreatefromstring()`.
 
 To get the same behavior with Imagick, write the bytes to a temp file first or fetch from a URL:
 
@@ -125,7 +125,9 @@ See [[Getting Started]] for the recommended pattern.
 
 ### `image_filter.php`
 
-`PHPThumb\GD::imageFilter()` accepts the `IMG_FILTER_*` constants from GD's `imagefilter()` (colorize, grayscale, blur, etc.). `PHPThumb\Imagick::imageFilter()` wraps `Imagick::filter()`, which takes a *different* constant family — `Imagick::FILTER_*`, the resize-style convolution kernels (Catmull-Rom, Lanczos, Gaussian, etc.). The two constant families have no meaningful overlap, so `IMG_FILTER_COLORIZE` cannot be passed through `PHPThumb\Imagick::imageFilter()`.
+`PHPThumb\GD::imageFilter()` accepts the `IMG_FILTER_*` constants from GD's `imagefilter()` (colorize, grayscale, blur, etc.). `PHPThumb\Imagick::imageFilter()` takes a **different** constant family — `\PHPThumb\Imagick::FILTER_*`, the historical ImageMagick 6 `MagickFilterTypes` ids (point, edge-detect, emboss, gaussian, laplacian, sobel, prewitt, roberts, octagon, unsharp). The two families are not interchangeable, so `IMG_FILTER_COLORIZE` cannot be passed through `PHPThumb\Imagick::imageFilter()`.
+
+> ⚠️ **The two families overlap numerically — do not mix them.** `IMG_FILTER_COLORIZE` is `4`, and `\PHPThumb\Imagick::FILTER_EMBOSS` is also `4`. Passing a GD constant to the Imagick backend therefore applies a *different filter*, silently. The full collision table is in [[Imagick API]]; the short version is that only `IMG_FILTER_NEGATE` (0) and `IMG_FILTER_BRIGHTNESS` (2) fail loudly, because they map to the rejected `FILTER_UNDEFINED` and `FILTER_CELLULAR` ids. Every other GD constant silently does something else.
 
 To achieve the same visual effect on the Imagick backend, call Imagick's native method directly on `getOldImage()`:
 
@@ -137,20 +139,22 @@ $thumb->setOldImage($imagick);
 $thumb->show();
 ```
 
-A few useful mappings:
+Some useful mappings — though for most of these the library's own chainable wrappers are the better route, since they work identically on both backends:
 
-| GD constant | Imagick equivalent |
-| ----------- | ------------------ |
-| `IMG_FILTER_GRAYSCALE`     | `$imagick->setImageColorspace(\Imagick::COLORSPACE_GRAY)` |
-| `IMG_FILTER_NEGATE`        | `$imagick->negateImage(false)` |
-| `IMG_FILTER_COLORIZE`      | `$imagick->colorizeImage($color, $blend)` |
-| `IMG_FILTER_BRIGHTNESS`    | `$imagick->brightnessContrastImage($brightness, 0)` *(Imagick 3.3+)* |
-| `IMG_FILTER_CONTRAST`      | `$imagick->brightnessContrastImage(0, $contrast)` *(Imagick 3.3+)* |
-| `IMG_FILTER_EDGEDETECT`    | `$imagick->edgeImage($radius)` |
-| `IMG_FILTER_EMBOSS`        | `$imagick->embossImage($radius, $sigma)` |
-| `IMG_FILTER_GAUSSIAN_BLUR` | `$imagick->gaussianBlurImage($radius, $sigma)` |
+| GD constant | Portable wrapper | Imagick equivalent |
+| ----------- | ---------------- | ------------------ |
+| `IMG_FILTER_GRAYSCALE`     | `grayscale()` | `$imagick->modulateImage(100, 0, 100)` |
+| `IMG_FILTER_NEGATE`        | — | `$imagick->negateImage(false)` |
+| `IMG_FILTER_COLORIZE`      | — | `$imagick->colorizeImage($color, $blend)` |
+| `IMG_FILTER_BRIGHTNESS`    | `brightness($level)` | `$imagick->modulateImage(100 + $level, 100, 100)` |
+| `IMG_FILTER_CONTRAST`      | `contrast($level)` | `$imagick->contrastImage($level)` |
+| `IMG_FILTER_EDGEDETECT`    | `edgeDetect()` | `$imagick->edgeImage(1)` |
+| `IMG_FILTER_EMBOSS`        | `emboss()` | `$imagick->embossImage(0, 1)` |
+| `IMG_FILTER_GAUSSIAN_BLUR` | `blur($amount)` | `$imagick->gaussianBlurImage(0, $amount)` |
 
-The other `IMG_FILTER_*` constants (`MEAN_REMOVAL`, `SMOOTH`, `PIXELATE`, …) have no direct Imagick equivalent. Use the chainable wrappers (`grayscale()`, `brightness()`, `contrast()`, `blur()`, `pixelate()`, `edgeDetect()`, `emboss()`, `smooth()`) instead — those work portably on both backends.
+> **Note:** prefer `modulateImage()` over `setImageColorspace(\Imagick::COLORSPACE_GRAY)` for grayscale. The library's `grayscale()` wrapper uses `modulateImage()` deliberately — a true colorspace conversion can produce unexpected results on subsequent `save()` / `show()` calls for some formats.
+
+The other `IMG_FILTER_*` constants (`MEAN_REMOVAL`, `SELECTIVE_BLUR`, `SMOOTH`, `PIXELATE`, …) have no direct Imagick equivalent. Use the chainable wrappers (`grayscale()`, `brightness()`, `contrast()`, `blur()`, `pixelate()`, `edgeDetect()`, `emboss()`, `smooth()`) instead — those work portably on both backends.
 
 See [[Imagick API]] for the underlying `imageFilter()` contract.
 
@@ -187,6 +191,8 @@ $thumb = new $backend(__DIR__ .'/../tests/resources/test.jpg', [], [
 The trick here is that `$watermark->resizePercent(20)` returns the same instance (because every manipulation method returns `$this` for chaining). The Watermark constructor accepts `GD|Imagick` as the `$wm` type, so the fluent return value is valid input. The watermark is scaled to 20% of its source before being composited onto the base image.
 
 Note that both `$watermark` and `$thumb` use the same `$backend` — the plugin accepts a mixed pair, but the watermark source has to be a `PHPThumb` instance (not a raw file path or a `\GdImage` / `\Imagick` directly).
+
+> **Plugin execution.** The plugin stack runs automatically on `show()`, `save()` **and** `getImageAsString()` — but **at most once per instance**. Whichever of those you call first applies the plugins; later calls write or stream the already-plugged image. Without that guard a watermark would be composited twice when you both stream and save the same thumbnail.
 
 ### `save_differentformat.php` — Relative Paths
 
@@ -234,6 +240,8 @@ $thumb->setQualityPreset('medium')
 | `high` | 90 | 88 | 65 | 90 | Visually near-lossless |
 | `medium` | 80 | 78 | 50 | 78 | Good quality; typical for web delivery |
 | `low` | 65 | 62 | 35 | 62 | Aggressive compression; small files |
+
+> **The `jxl` column is Imagick-only.** GD has no JPEG XL codec, so the GD backend never receives a `jxlQuality` option — a preset simply leaves that key unset. The other three columns apply to both backends.
 
 The same thing can be done via the constructor:
 
@@ -292,6 +300,17 @@ This is the canonical "make a thumbnail" pipeline: resize down first (cheaper), 
 
 Values above 80 start producing the kind of halos that look fine on 200×200 thumbnails but ugly on print. Stick to `40–60` for general use.
 
+> **The default comes from the `sharpenAmount` option.** Calling `sharpen()` with no argument uses the configured `sharpenAmount` value (default `50`), so the pipeline's strength can be set per instance:
+>
+> ```php
+> $thumb = new $backend($path, ['sharpenAmount' => 70]);
+> $thumb->resize(400, 0)->sharpen();   // sharpens at 70
+> ```
+>
+> An explicit argument always wins over the option, and an amount of `0` remains a no-op. See [[Configuration]].
+
+> **Backend difference:** the two backends sharpen with different algorithms. Imagick uses a Gaussian-style sharpen (`Imagick::sharpenImage()`); GD uses an unsharp-mask style 3×3 convolution. Both preserve flat regions, but the pixel response differs — don't expect byte-identical output at the same amount.
+
 ### `gamma.php`
 
 `gamma(1.5)` lifts midtones without clipping highlights as harshly as a flat brightness boost. Realistic adjustment range is `0.5..2.0`:
@@ -316,6 +335,8 @@ $thumb->border(12, 'FF8800');     // hex without #
 $thumb->border(12, [255, 0, 0]);  // RGB array
 ```
 
+> **Backend difference — PNG transparency.** GD preserves the alpha channel of a PNG source, so transparent regions stay transparent inside the frame. Imagick composites onto an **opaque** canvas, so those regions take the border colour instead. Use a JPEG source if you want identical output on both backends.
+
 ### `auto_orient.php`
 
 Wraps the `autoOrient()` method which reads the source's EXIF orientation tag (1–8) and applies the corresponding rotation/flip combination so the result displays "right side up". Common when uploading phone photos.
@@ -324,6 +345,8 @@ Wraps the `autoOrient()` method which reads the source's EXIF orientation tag (1
 
 - **GD**: only handles JPEG. For PNG, GIF, WEBP, AVIF, HEIC, TIFF — silent no-op. Requires `ext-exif`. The example includes a `tests/resources/exif_orientation.jpg` fixture that demonstrates orientation 6 (90° CW rotation).
 - **Imagick**: handles all formats that carry EXIF natively (JPEG, TIFF, HEIC). No-op for formats without orientation metadata. Requires `ext-imagick`.
+
+Both backends are **idempotent** — calling `autoOrient()` twice never rotates twice. (The GD backend records that the orientation has been applied, because the EXIF tag lives in the source file rather than in the in-memory image; Imagick resets the tag to `TOPLEFT` as a side effect of its own `autoOrient()`.)
 
 If neither fixture nor system image has EXIF orientation metadata, the call is silently a no-op — exactly what you want for the 90% of images that don't need re-orientation.
 
@@ -335,6 +358,8 @@ These two examples show the same set of filters (`grayscale()`, `contrast()`, `b
 - `filter_incantations.php` — applies **each** wrapper to a fresh thumbnail, so you can see them in isolation and pick the right strength for each effect.
 
 Both are useful — start with `filter_incantations.php` to find values you like, then compose them in `advanced_filters.php`.
+
+> **Backend difference:** `brightness()`, `contrast()` and `smooth()` map onto different native operations in each backend, and the magnitude is not calibrated between them — a given `$level` is not equally strong on both. The direction of the effect matches.
 
 ### `text_*.php` — Font Resolution
 
@@ -359,7 +384,7 @@ $thumb->text("PHPThumb library\n© 2.5", 'bottom-right', [
     'size'   => 14,
     'color'  => '#FFFFFF',
     'align'  => 'right',         // per-line: 'left' | 'center' | 'right'
-    'lineHeight' => 1.4,        // visual gap multiplier on size; default 1.5 (GD) / 1.3 (Imagick)
+    'lineHeight' => 1.4,        // visual gap multiplier on size
     'background' => [
         'enabled' => true,
         'color'   => '#000000',
@@ -373,7 +398,7 @@ The background pill wraps the **full** multi-line block (not per-line). Per-line
 
 Line spacing is computed from font-level metrics (measured via a `'Hgjpqy0123456789'` probe string) with a 30% buffer and `2 × stroke_w` compensation when stroke is enabled. This guarantees no line overlap regardless of input content, even for strings without descender glyphs like `'PHPThumb 2.5'`.
 
-The `'lineHeight'` option overrides the per-backend default (1.5 on GD, 1.3 on Imagick) — set it explicitly when you need cross-backend pixel-identical multi-line output.
+> **The `lineHeight` default is `1.3` on both backends** when a TTF font is in use. GD falls back to `1.5` only when it has dropped to the built-in bitmap font, where no font metrics are available. The `'lineHeight'` option overrides the per-backend default — set it explicitly when you need cross-backend pixel-identical multi-line output.
 
 ### All 2.5.0 Examples — Common Conventions
 

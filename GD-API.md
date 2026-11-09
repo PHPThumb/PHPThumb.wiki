@@ -10,11 +10,19 @@ For usage examples see [[Basic Usage]].
 public function __construct(string $file_name, array $options = [], array $plugins = [])
 ```
 
-* `$file_name` — absolute path to a local image, a binary string of image bytes (auto-detected via the `STRING` format), or a URL.
+* `$file_name` — absolute path to a local image, or a URL.
 * `$options`   — associative array of [library options](Configuration).
-* `$plugins`   — list of `\PHPThumb\PluginInterface` instances to run on `show()`/`save()`.
+* `$plugins`   — list of `\PHPThumb\PluginInterface` instances to run on `show()`, `save()` and `getImageAsString()`.
 
-Throws `\RuntimeException` if `ext-gd` is not loaded, `\Exception` if the file doesn't exist, the format can't be detected, or GD doesn't support the format.
+Throws:
+
+* `\RuntimeException` if `ext-gd` is not loaded.
+* `\InvalidArgumentException` if the file (or URL) cannot be found.
+* `\Exception` if the image cannot be decoded, if the format cannot be detected, or if the local GD build does not support the detected format.
+
+> **Note:** The GD backend cannot currently load a binary string of image bytes. The `STRING` format is not reachable — the format is detected from the MIME type reported by `getimagesize()`, which needs a file path. To work with raw bytes, write them to a temp file first and pass that path.
+
+Supported input formats: `AVIF`, `GIF`, `JPEG`, `PNG`, `WEBP` — each subject to the capabilities of the installed GD build.
 
 ## Manipulation Methods
 
@@ -23,17 +31,19 @@ Throws `\RuntimeException` if `ext-gd` is not loaded, `\Exception` if the file d
 #### `resize(int $max_width = 0, int $max_height = 0): GD`
 Best-fit resize into the given box. `0` leaves that dimension unconstrained. Respects `resizeUp`.
 
-#### `resizePercent(int $percent): GD`
+#### `resizePercent(int $percent = 0): GD`
 Uniform scale by a percentage (1–100).
 
 #### `adaptiveResize(int $width, int $height): GD`
 Resize to cover the target box, then crop the overflow from the center. Throws `\InvalidArgumentException` if both dimensions are zero.
 
 #### `adaptiveResizePercent(int $width, int $height, int $percent = 50): GD`
-Like `adaptiveResize()`, but the crop position is controlled by `$percent` on a 1–100 scale (1 = top/left, 100 = bottom/right, 50 = center). Throws `\InvalidArgumentException` if either dimension is zero.
+Like `adaptiveResize()`, but the crop position is controlled by `$percent` on a 1–100 scale (1 = top/left, 100 = bottom/right, 50 = center). Throws `\InvalidArgumentException` if `$width` is zero.
 
 #### `adaptiveResizeQuadrant(int $width, int $height, string $quadrant = 'C'): GD`
-Like `adaptiveResize()`, but the crop is taken from a specific quadrant: `T`, `B`, `L`, `R`, or `C` (default). Throws `\InvalidArgumentException` if either dimension is zero.
+Like `adaptiveResize()`, but the crop is taken from a specific quadrant: `T`, `B`, `L`, `R`, or `C` (default). Throws `\InvalidArgumentException` if `$width` is zero.
+
+> **Note:** `adaptiveResize()` and its two variants clamp the result to the source dimensions unless the `resizeUp` option is `true`. Asking for 200×400 from a 500×375 landscape source yields 200×375, not 200×400.
 
 ### Crop
 
@@ -51,23 +61,44 @@ Rotates 90° clockwise (`'CW'`) or counter-clockwise (anything else).
 #### `rotateImageNDegrees(int $degrees): GD`
 Rotates by an arbitrary angle in degrees. Throws `\RuntimeException` if `imagerotate()` isn't available.
 
+> **Backend difference:** GD rotates onto a **black** background (`imagerotate($im, $degrees, 0)`). The Imagick backend rotates onto the `alphaMaskColor` option (default white) instead.
+
 ### Filter
 
-#### `imageFilter(int $filter, bool $arg1 = false, bool $arg2 = false, bool $arg3 = false, bool $arg4 = false): GD`
-Wraps GD's `imagefilter()`. Up to four filter-specific arguments can be passed. Throws `\RuntimeException` if `imagefilter()` isn't available or the underlying call fails.
+#### `imageFilter(int $filter, int|float|bool $arg1 = false, int|float|bool $arg2 = false, int|float|bool $arg3 = false, int|float|bool $arg4 = false): GD`
+Forwards to PHP's `imagefilter()` with the GD `IMG_FILTER_*` constants.
+
+> **Changed:** the optional arguments were previously typed `bool`. Under PHP's coercive typing a numeric argument such as `2` was silently coerced to `true`, so the numeric arguments were unusable and the filter always ran at its default strength. The cascading `if`/`else` chain also mis-forwarded `$arg2`/`$arg3`/`$arg4`. The parameter types are now widened to `int|float|bool`, and the arguments are forwarded as a variadic splat so they keep their order.
+
+**Argument handling.** `false` means *"not supplied"* — such arguments are dropped from the list passed to `imagefilter()`. The list is therefore **compacted, not positionally padded**: `imageFilter($f, 5)` forwards one argument, and `imageFilter($f, false, 3)` also forwards a single argument — but as the *first* one. Supply every leading argument if a particular filter expects several in a specific order.
+
+The number and meaning of the arguments is filter-specific (`IMG_FILTER_BRIGHTNESS` takes a brightness level, `IMG_FILTER_COLORIZE` takes up to four RGBA values, `IMG_FILTER_PIXELATE` takes a block size, and so on). See the [PHP manual](https://www.php.net/manual/en/function.imagefilter.php) for the complete list.
+
+Throws `\RuntimeException` if the GD build has no `imagefilter()` support, or if the underlying call fails. The filter is applied in place on the current image; dimensions are unchanged.
+
+```php
+$thumb->imageFilter(IMG_FILTER_NEGATE);
+$thumb->imageFilter(IMG_FILTER_GAUSSIAN_BLUR, 5);
+```
 
 Supported filters include `IMG_FILTER_GRAYSCALE`, `IMG_FILTER_NEGATE`, `IMG_FILTER_BRIGHTNESS`, `IMG_FILTER_CONTRAST`, `IMG_FILTER_COLORIZE`, `IMG_FILTER_EDGEDETECT`, `IMG_FILTER_EMBOSS`, `IMG_FILTER_GAUSSIAN_BLUR`, `IMG_FILTER_SELECTIVE_BLUR`, `IMG_FILTER_MEAN_REMOVAL`, `IMG_FILTER_SMOOTH`, `IMG_FILTER_PIXELATE`, etc. See the [PHP manual](https://www.php.net/manual/en/function.imagefilter.php) for the complete list.
 
 ### Orientation
 
 #### `autoOrient(): GD`
-Reads the EXIF orientation tag from JPEG/TIFF/HEIC inputs and rotates/mirrors the image so it displays upright. No-op if:
+Reads the EXIF orientation tag from the source JPEG and rotates/mirrors the image so it displays upright.
+
+**Scope:** unlike the Imagick backend (which delegates to `Imagick::autoOrient()` and therefore handles any format with EXIF), the GD implementation only runs for **JPEG** sources. For every other format it is a silent no-op — TIFF and HEIC need the Imagick backend.
+
+**No-op when:**
 
 * `ext-exif` is not loaded
-* The image has no EXIF block
-* The orientation tag is `1` (normal) or absent
+* The source is not a JPEG
+* The image has no EXIF block (or the source is not a readable local file)
+* The orientation tag is `1` (normal), absent, or outside the 1–8 range
+* The orientation has already been applied to this instance
 
-Throws no exceptions — all failures degrade to a no-op. The Imagick equivalent uses `Imagick::autoOrient()`, which is built into the extension.
+Throws no exceptions — all failures degrade to a no-op.
 
 Handles all eight EXIF orientation cases:
 
@@ -82,7 +113,7 @@ Handles all eight EXIF orientation cases:
 | 7 | mirror horizontal + rotate 90° CW |
 | 8 | rotate 270° CW |
 
-Idempotent — calling twice never double-rotates.
+> **Idempotent.** The EXIF orientation tag lives in the source file, not in the in-memory image, so re-reading it would rotate the already-rotated pixels a second time. The backend therefore records that the orientation has been applied and makes any later call a no-op — matching the Imagick backend, where `Imagick::autoOrient()` resets the tag to `TOPLEFT` as a side effect.
 
 ```php
 $thumb = new \PHPThumb\GD('phone.jpg');
@@ -109,7 +140,7 @@ $thumb->flip('both');       // 180° equivalent
 ### Gamma Correction
 
 #### `gamma(float $correction): GD`
-Adjusts the output gamma via `imagegammacorrect()`. Input gamma is assumed to be `1.0` (sRGB). Values < 1 darken the image, > 1 brighten. Realistic sRGB adjustment is in the `0.5`–`2.0` range.
+Adjusts the output gamma via `imagegammacorrect()`. Input gamma is assumed to be `1.0` (sRGB). Values < 1 darken the image, > 1 brighten. Realistic sRGB adjustment is in the `0.5`–`2.0` range. Throws `\RuntimeException` if `imagegammacorrect()` isn't available. Dimensions are unchanged.
 
 ```php
 $thumb->gamma(1.5);   // brighten
@@ -118,20 +149,32 @@ $thumb->gamma(0.7);   // darken
 
 ### Sharpen
 
-#### `sharpen(int $amount = 50): GD`
-Sharpens the image using an unsharp-mask style 3×3 convolution. `$amount` ranges from `0` (no sharpening) to `100` (strong sharpening). The default `50` produces a moderate, perceptually pleasant result.
+#### `sharpen(?int $amount = null): GD`
+Sharpens the image using an unsharp-mask style 3×3 convolution (`imageconvolution()`). `$amount` ranges from `0` (no sharpening) to `100` (strong sharpening). The default `50` produces a moderate, perceptually pleasant result.
+
+When `$amount` is `null` — i.e. the method is called without an argument — the **`sharpenAmount` option** supplies the strength (default `50`). An explicit argument always wins over the option.
 
 ```php
-$thumb->sharpen();      // default 50
-$thumb->sharpen(80);    // aggressive
+// Use the configured default
+$thumb->setOptions(['sharpenAmount' => 80]);
+$thumb->sharpen();      // sharpens at 80
+
+// Or override it per call
+$thumb->sharpen(20);    // sharpens at 20
 ```
+
+The kernel is normalised so that **flat regions are preserved** — only edges respond. This is guaranteed by construction: the kernel's centre weight and the divisor are derived from `$amount` such that the gain in a uniform area is exactly 1.
+
+`$amount === 0` (or a `sharpenAmount` option of `0`) is a no-op. Throws `\InvalidArgumentException` for amounts outside 0–100, or for an out-of-range `sharpenAmount` option, and `\RuntimeException` if `imageconvolution()` isn't available. Dimensions are unchanged.
 
 ### Border
 
 #### `border(int $thickness, array|string $color = [0, 0, 0]): GD`
-Adds a solid-color frame of `$thickness` pixels around the image. `$color` may be an `[r, g, b]` array or a hex string (`'#FF8800'`, with or without the leading `#`).
+Adds a solid-color frame of `$thickness` pixels around the image. `$color` may be an `[r, g, b]` array, an `[r, g, b, a]` array (alpha 0–255), or a hex string — 3, 6 or 8 digits, with or without a leading `#`, and with an optional `0x` prefix.
 
-The image dimensions grow by `2 * $thickness` in both axes. Alpha is preserved for PNG sources.
+The image dimensions grow by `2 * $thickness` in both axes. Alpha is preserved for PNG sources when the `preserveAlpha` option is enabled (default): the original's transparent pixels stay transparent in the centre, and the new frame is opaque unless `$color` carries an alpha component.
+
+Throws `\InvalidArgumentException` for a negative thickness or a malformed colour. A `$thickness` of `0` is a no-op.
 
 ```php
 $thumb->border(10);                  // 10px black frame
@@ -149,14 +192,16 @@ Renders `$text` onto the image.
 | String | Anchor |
 |--------|--------|
 | `'top-left'`, `'northwest'` | upper-left corner |
-| `'top'`, `'north'`, `'top-center'` | top-center |
+| `'top'`, `'north'`, `'upper'`, `'top-center'` | top-center |
 | `'top-right'`, `'northeast'` | upper-right corner |
 | `'left'`, `'west'`, `'center-left'` | left-center |
 | `'center'` | center |
 | `'right'`, `'east'`, `'center-right'` | right-center |
 | `'bottom-left'`, `'southwest'` | lower-left corner |
-| `'bottom'`, `'south'`, `'bottom-center'` | bottom-center |
+| `'bottom'`, `'south'`, `'lower'`, `'bottom-center'` | bottom-center |
 | `'bottom-right'`, `'southeast'` | lower-right corner |
+
+Throws `\InvalidArgumentException` for an unrecognised position string. An empty `$text` is a no-op.
 
 **Font resolution strategy**
 
@@ -164,9 +209,11 @@ The `'font'` option accepts three shapes of input, resolved in order:
 
 1. **Explicit TTF file path** — used directly if the file exists. If the file doesn't exist, an `E_USER_WARNING` is emitted and resolution falls through to the next step. The warning message names the offending path so you can spot typos.
 2. **fontconfig family name** (no `/`, no file extension) — resolved via `fc-match`. Examples: `'sans-serif'`, `'DejaVu Sans'`, `'Liberation Serif'`. This is the recommended approach on Linux/macOS — no need to hard-code a system path.
-3. **System font path scan** — last-resort lookup of well-known paths: `/usr/share/fonts/dejavu/DejaVuSans*.ttf`, `/Library/Fonts/Arial*.ttf`, `C:\Windows\Fonts\arial*.ttf`, etc. The first file found is used.
+3. **System font path scan** — last-resort lookup of well-known paths: `/usr/share/fonts/dejavu/DejaVuSans*.ttf`, `/usr/share/fonts/truetype/dejavu/DejaVuSans*.ttf`, `/Library/Fonts/Arial*.ttf`, `C:\Windows\Fonts\arial*.ttf`, etc. The first file found is used.
 
 The built-in GD font (font index 5) is the final fallback. It ignores `size`, `angle`, `shadow`, and `stroke` — use a real TTF font whenever you need those options to do anything.
+
+> **Note:** if a TTF *is* found but the PHP build lacks `imagettftext()` (i.e. no FreeType support), an `E_USER_WARNING` is emitted and the backend drops to the built-in font.
 
 **Options:**
 
@@ -180,9 +227,9 @@ The built-in GD font (font index 5) is the final fallback. It ignores `size`, `a
 | `offsetY` | `int` | `10` | Vertical padding from the anchor. |
 | `align` | `string` | `'center'` | `'left'` / `'center'` / `'right'` per-line horizontal alignment. Multi-line text is split on `"\n"`. Each line is rendered individually so per-line alignment works correctly. |
 | `alpha` | `int` | `100` | Text opacity (0–100). |
-| `lineHeight` | `float` | `1.5` | Multi-line spacing multiplier on `size`. `1.0` = tight (no gap), `1.5` = ~50% gap, `2.0` = double. The actual line height also has a floor of the font's measured `ascender + descender`, so lines never overlap regardless of the multiplier. |
+| `lineHeight` | `float` | `1.3` with a TTF font, `1.5` with the built-in fallback font | Multi-line spacing multiplier on `size`. `1.0` = tight (no gap), `1.5` = ~50% gap, `2.0` = double. The actual line height is `max()` of the size-based value and a font-metric floor, so lines never overlap regardless of the multiplier. |
 | `shadow` | `array` | `['enabled' => false]` | Drop shadow. Keys: `enabled`, `color`, `offsetX`, `offsetY`, `blur`. The `blur` key is currently a no-op (GD's `imagettftext()` doesn't natively support blurred shadows). |
-| `stroke` | `array` | `['enabled' => false]` | Outline. Keys: `enabled`, `color`, `width`. Requires a TTF font. The stroke is rendered by replicating the text at every pixel offset within `width` and color-blending each one; widths > 3 may look slightly fuzzy due to per-offset anti-aliasing. |
+| `stroke` | `array` | `['enabled' => false]` | Outline. Keys: `enabled`, `color`, `width`. Requires a TTF font — the built-in fallback ignores it entirely. The stroke is rendered by replicating the text at every pixel offset within `width` and color-blending each one; widths > 3 may look slightly fuzzy due to per-offset anti-aliasing, and the cost grows as `(2 × width + 1)²` text renders per line. |
 | `background` | `array` | `['enabled' => false]` | Background pill behind the text block. Keys: `enabled`, `color`, `padding`, `alpha`. Drawn once around the multi-line block, not per-line. |
 
 **Draw order, per line:**
@@ -230,15 +277,15 @@ $thumb->text("© PHPThumb\n© 2026", 'bottom-right', [
 
 ### Advanced Filter Wrappers
 
-These thin wrappers around `imageFilter()` make chainable, discoverable code without forcing callers to remember the `IMG_FILTER_*` constant names.
+These thin wrappers around `imagefilter()` (via an internal helper) make chainable, discoverable code without forcing callers to remember the `IMG_FILTER_*` constant names.
 
 | Method | GD constant | Notes |
 |--------|-------------|-------|
 | `grayscale(): GD` | `IMG_FILTER_GRAYSCALE` | |
 | `brightness(int $level): GD` | `IMG_FILTER_BRIGHTNESS` | `$level` range -255..255 |
 | `contrast(int $level): GD` | `IMG_FILTER_CONTRAST` | `$level` range -100..100 |
-| `blur(int $amount = 1): GD` | `IMG_FILTER_GAUSSIAN_BLUR` | `$amount` is forwarded to `imagefilter()` |
-| `pixelate(int $blockSize = 10): GD` | `IMG_FILTER_PIXELATE` | |
+| `blur(int\|float $amount = 1): GD` | `IMG_FILTER_GAUSSIAN_BLUR` | `$amount` is forwarded to `imagefilter()` |
+| `pixelate(int $block_size = 10): GD` | `IMG_FILTER_PIXELATE` | Also passes GD's advanced-effect flag |
 | `edgeDetect(): GD` | `IMG_FILTER_EDGEDETECT` | |
 | `emboss(): GD` | `IMG_FILTER_EMBOSS` | |
 | `smooth(int $level = 1): GD` | `IMG_FILTER_SMOOTH` | `$level` range -10..10 |
@@ -264,15 +311,17 @@ Centers the current image on a canvas of the given dimensions, filling the surro
 ### Output
 
 #### `show(bool $raw_data = false): GD`
-Outputs the image directly to the browser. Sends the appropriate `Content-Type` header unless `$raw_data` is `true`. Plugins are executed automatically before output. Throws `\RuntimeException` if headers have already been sent (and we're not running on the CLI).
+Outputs the image directly to the browser. Sends the appropriate `Content-Type` header unless `$raw_data` is `true`. **Plugins are executed automatically before output.** Throws `\RuntimeException` if headers have already been sent (and we're not running on the CLI).
 
 #### `save(string $file_name, ?string $format = null): GD`
-Writes the image to disk. `$format` is optional — if omitted, the source format is preserved. Plugins are executed automatically before write. Throws `\InvalidArgumentException` for unknown formats, `\RuntimeException` if the destination directory isn't writable (and `correctPermissions` can't fix it).
+Writes the image to disk. `$format` is optional — if omitted, the source format is preserved (or whatever format a plugin set via `setFormat()`). **Plugins are executed automatically before write.** Throws `\InvalidArgumentException` for unknown formats, `\RuntimeException` if the destination directory isn't writable (and `correctPermissions` can't fix it).
 
 Valid `$format` values: `AVIF`, `GIF`, `JPEG`, `JPG`, `PNG`, `WEBP`.
 
 #### `getImageAsString(): string`
-Returns the encoded image bytes as a string — useful for database storage or `<img>` data URIs.
+Returns the encoded image bytes as a string — useful for database storage or `<img>` data URIs. **Plugins are executed automatically** (on GD this is implemented as `show(true)`).
+
+> **The plugin stack runs at most once per instance.** `show()`, `save()` and `getImageAsString()` all execute it, but only the first of those to be called actually runs the plugins — the later calls write or stream the image the plugins already produced. Without this guard a watermark would be composited twice when you both stream and save the same thumbnail. The same rule applies to the Imagick backend.
 
 ## Getters / Setters
 
@@ -291,3 +340,14 @@ Most internal state is exposed via typed accessors, primarily so plugins can rea
 | `getOptions(): array`                   | `setOptions(array): GD`                 | Option array           |
 | `getOldImage(): GdImage`                | `setOldImage(GdImage): static`          | Underlying GD resource |
 | `getWorkingImage(): GdImage`            | `setWorkingImage(GdImage): static`      | Work-in-progress GD resource |
+
+## Backend-Specific Notes
+
+* **No JPEG XL.** GD has no JPEG XL codec (`imagecreatefromjxl()` / `imagejxl()` do not exist), so `JXL` is not a valid input or output format and the `jxlQuality` option is never present in the GD option array — quality presets leave it untouched.
+* **`alphaMaskColor` is the PNG transparent fill.** On GD it supplies the RGB used for the transparent fill of newly created canvases in PNG mode. (On Imagick it is instead the rotation background.)
+* **`interlace`** is honoured on both `show()` and `save()`; `true` / `false` force interlacing on or off, `null` (the default) leaves the GD default.
+* **`preserveAlpha`** applies to PNG sources, **`preserveTransparency`** to GIF and WebP.
+* **`autoOrient()` is JPEG-only** — the GD implementation reads the EXIF tag itself and only runs for JPEG sources, so TIFF and HEIC need the Imagick backend. It is idempotent — see the [Orientation](#orientation) section.
+* **`text()` with an invalid font path emits `E_USER_WARNING`** and falls back to fontconfig, then to a system-path scan, then to the built-in GD font. The Imagick backend resolves the same inputs but stays silent.
+* **`sharpen()` preserves flat regions** by construction; see the [Sharpen](#sharpen) section.
+* **Plugins run once per instance** across `show()`, `save()` and `getImageAsString()`; see the [Output](#output) section.
