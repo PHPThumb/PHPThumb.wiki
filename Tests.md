@@ -25,6 +25,7 @@ tests/
     ├── GDAutoOrientTest.php              # autoOrient() — graceful no-op, PNG-skip, chainable, idempotent
     ├── GDBorderTest.php                  # border() — dimensions, color formats, color at corners, chainable
     ├── GDRoundedCornersTest.php          # roundedCorners() — transparency, anti-aliasing, fill mode, clamping
+    ├── GDVignetteTest.php                # Vignette plugin — falloff, radius/amount, colour, alpha preservation
     ├── GDTextTest.php                    # text() — positions, color formats, shadow, stroke, background, multiline
     ├── GDFiltersTest.php                 # grayscale/brightness/contrast/blur/pixelate/edgeDetect/emboss/smooth
     │
@@ -42,11 +43,12 @@ tests/
     ├── ImagickAutoOrientTest.php         # autoOrient() — graceful no-op, EXIF fixture, chainable, idempotent
     ├── ImagickBorderTest.php             # border() — dimensions, color formats, quantum-depth tolerance
     ├── ImagickRoundedCornersTest.php     # roundedCorners() — transparency, anti-aliasing, fill mode, clamping
+    ├── ImagickVignetteTest.php           # Vignette plugin — falloff, radius/amount, colour, alpha, cross-backend parity
     ├── ImagickTextTest.php               # text() — positions, color formats, shadow, stroke, background, multiline
     └── ImagickFiltersTest.php            # grayscale/brightness/contrast/blur/pixelate/edgeDetect/emboss/smooth
 ```
 
-**Total: 33 test files** (14 GD + 16 Imagick + 3 backend-agnostic), covering 508 tests across both backends.
+**Total: 35 test files** (15 GD + 17 Imagick + 3 backend-agnostic), covering 561 tests across both backends.
 
 ## Running the Suite
 
@@ -77,6 +79,7 @@ To filter to a specific feature group:
 ./vendor/bin/phpunit --filter Sharpen   # all sharpen tests across both backends
 ./vendor/bin/phpunit --filter Border     # all border tests
 ./vendor/bin/phpunit --filter RoundedCorners  # all roundedCorners() tests
+./vendor/bin/phpunit --filter Vignette   # all Vignette plugin tests
 ./vendor/bin/phpunit --filter Text       # all text() tests
 ```
 
@@ -105,6 +108,7 @@ Four additional skip patterns appear in the suite:
     RUN_NETWORK_TESTS=1 ./vendor/bin/phpunit
     ```
 * **`autoOrient` rotation tests** (`GDAutoOrientTest::testAutoOrientRotatesExifSix`, `ImagickAutoOrientTest::testAutoOrientRotatesExifSix`) — skip if the `exif_orientation.jpg` fixture exists but lacks the `Orientation = 6` EXIF tag. Regenerate the fixture with `tests/resources/generate_exif_fixture.php` (requires `ext-imagick` or `exiftool`) to enable them.
+* **Cross-backend parity test** (`ImagickVignetteTest::testVignetteProducesIdenticalPixelsOnBothBackends`) — skips if `ext-gd` is not available, since it compares the two backends against each other.
 * **TTF-dependent text tests** (`testTextWithTtfRenders`, `testTextShadow`, `testTextStroke` on both backends) — skip if no TTF font is found at any of the standard system paths (`/usr/share/fonts/truetype/dejavu/`, `/Library/Fonts/`, `C:\Windows\Fonts\`). Install `fonts-dejavu` on Debian/Ubuntu to enable them.
 
 ## Per-File Purpose
@@ -160,6 +164,18 @@ Two tests pin the **anti-aliasing** rather than just asserting "something change
 
 `testRoundedCornersSavesATransparentPng` is a **regression test**: the alpha channel only reaches the output file when `imagesavealpha()` is enabled, and the save path does not enable it on its own — without the fix the corners silently turned opaque again on the way out. `testRoundedCornersPromotesPaletteImagesToTrueColor` covers the GIF fixture, which has to be promoted from a palette before it can carry a per-pixel alpha.
 
+### `GDVignetteTest.php`
+
+27 tests for the `Vignette` plugin. Because plugins run at output time, every behavioural test renders the image first (`show()` inside an output buffer) and then inspects the working image.
+
+Covers the dispatch (the plugin returns the instance, and an unsupported backend raises an `InvalidArgumentException`), dimension invariance, the centre being left untouched, and the four corners being darkened to the exact values the analytic falloff predicts for the `test.png` fixture.
+
+The `$amount` and `$radius` parameters are tested as **relationships** rather than as hardcoded numbers: a stronger `$amount` has to keep a smaller share of the original brightness, and a smaller `$radius` has to darken the edge midpoint more. A radius of `100` must leave the edge midpoints completely untouched.
+
+The alpha handling gets its own group of three tests, on a PNG built in memory with a fully transparent, a semi-transparent and an opaque area. The vignette must **never** change an alpha value, must leave fully transparent pixels alone down to the last colour channel, and must still darken semi-transparent pixels.
+
+Also covered: the colour formats (hex, shorthand hex, RGB array), the circle shape, the promotion of a palette GIF to true colour, the validation errors, and the fact that the falloff is calculated from the dimensions of the **resized** image rather than the source.
+
 ### `GDTextTest.php`
 
 17 tests with a 21-row `positionProvider` data set covering all position keywords (`top-left` / `top-right` / `top` / `top-center` / `bottom-left` / `bottom-right` / `bottom` / `bottom-center` / `left` / `right` / `center-left` / `center-right` / `center` / `northwest` / `northeast` / `southwest` / `southeast` / `north` / `south` / `west` / `east`). Covers built-in-font fallback, TTF rendering, color formats, shadow / stroke / background options, multi-line text (`"\n"`), and chainability. TTF-dependent tests skip when no system font is found.
@@ -207,20 +223,21 @@ Gated behind `RUN_NETWORK_TESTS=1`. Fetches a remote JPEG and verifies `getIsRem
 
 The three "extended format" tests (BMP, HEIC, JXL, TIFF) live here instead of `ImagickTest.php` so that running the suite without the extra fixtures doesn't generate false failures — each test skips individually if its fixture is absent. To enable, drop `test.bmp`, `test.heic`, and `test.tiff` into `tests/resources/`.
 
-### `ImagickOptionsTest.php`, `ImagickFlipTest.php`, `ImagickGammaTest.php`, `ImagickAutoOrientTest.php`, `ImagickBorderTest.php`, `ImagickRoundedCornersTest.php`, `ImagickTextTest.php`, `ImagickFiltersTest.php`
+### `ImagickOptionsTest.php`, `ImagickFlipTest.php`, `ImagickGammaTest.php`, `ImagickAutoOrientTest.php`, `ImagickBorderTest.php`, `ImagickRoundedCornersTest.php`, `ImagickVignetteTest.php`, `ImagickTextTest.php`, `ImagickFiltersTest.php`
 
-Direct Imagick counterparts of the eight `GD*Advanced*` split files. All the same per-feature coverage, with Imagick-specific adjustments:
+Direct Imagick counterparts of the nine `GD*Advanced*` split files. All the same per-feature coverage, with Imagick-specific adjustments:
 
 - **Pixel reads** use `getImagePixelColor($x, $y)->getColor()` instead of `imagecolorat()`.
 - **Quantum-depth tolerance** in `ImagickBorderTest::testBorderAcceptsHexShort` — the test asserts `R == G == B` (i.e., the pixel is white) rather than hardcoded `0xFF00` values, because Imagick can return either 8-bit or 16-bit RGB depending on the build's Quantum depth.
 - **Sharpen changes-pixels test** samples a sparse 50-pixel grid and asserts *some* pixel changed (vs. GD's single-pixel assertion). This is because `Imagick::sharpenImage()` is a Gaussian filter rather than a high-pass convolution — on natural photos with smooth gradients, the change at any single pixel can fall below 8-bit quantum, so the test must check a region.
 - **`ImagickRoundedCornersTest`** reads pixels through `exportImagePixels(..., 'RGBA', PIXEL_CHAR)` rather than `getImagePixelColor()`, because the latter reports the alpha of a fully transparent pixel as `0.0` on some builds. The same anti-aliasing values are asserted as on GD, but in Imagick's 8-bit scale (`61`, `124` and `240`, where 255 is opaque). It also asserts that a JPEG source — which has no alpha channel to begin with — gets one added by the call.
+- **`ImagickVignetteTest`** reads pixels through `exportImagePixels()` for the same reason, and builds its transparent fixture with Imagick rather than GD so that the file does not depend on `ext-gd`. It also carries the **cross-backend parity test**: both backends are run over the same source with the same settings, and every one of the 187,500 pixels has to match exactly. The plugin runs the same analytic falloff on 8-bit values on both backends, so this is a real equality check rather than a tolerance check.
 
 ## Convention for New Tests
 
 If you add a new manipulation method, the convention is:
 
-1. **Add tests under both backends** — one file per feature, not one monolithic file. Pick a name from `{Flip, Gamma, Sharpen, AutoOrient, Border, RoundedCorners, Text, Filters, Options}Test.php` and place it next to the other backend's counterpart. Both should have the same `markTestSkipped` guard at the top of `setUp()` for Imagick.
+1. **Add tests under both backends** — one file per feature, not one monolithic file. Pick a name from `{Flip, Gamma, Sharpen, AutoOrient, Border, RoundedCorners, Vignette, Text, Filters, Options}Test.php` and place it next to the other backend's counterpart. Both should have the same `markTestSkipped` guard at the top of `setUp()` for Imagick.
 2. **Use `#[DataProvider]` attributes**, not `@dataProvider` doc-comments (PHPUnit 11 deprecation; required in 12).
 3. **Use `assertEquals` (loose) on float-returning dimension calculations**, not `assertSame` (strict).
 4. **Skip tests that require fixtures you can't ship** — drop the test into the right `*Format*` or `*Coverage*` file (e.g., HEIC/BMP/JXL/TIFF) rather than failing the suite.

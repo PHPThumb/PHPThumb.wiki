@@ -28,6 +28,14 @@ This release adds a broad set of new manipulation methods to both `\PHPThumb\GD`
 
 The convenience wrappers are thin aliases over `imageFilter()` for the GD backend and the corresponding Imagick methods for the Imagick backend — they exist to make chainable, discoverable code without forcing callers to remember the IMG_FILTER_* vs Imagick::FILTER_* constant split.
 
+## New plugins
+
+| Plugin | GD | Imagick | Description |
+| ------ | -- | ------- | ----------- |
+| `Plugins\Vignette(int $amount = 60, int $radius = 50, array\|string $color = '#000000', string $shape = 'ellipse')` | ✅ | ✅ | Darken the edges of the image with a smooth analytic falloff — identical pixels on both backends, alpha untouched |
+
+See [[Plugins - Vignette]] for the details.
+
 ## New default option keys
 
 The default `getOptions()` array on both backends now includes:
@@ -122,7 +130,7 @@ Note that `jxlQuality` defaults to `90` rather than `100`: at `100`, ImageMagick
 
 ## New examples
 
-Sixteen new [examples](https://github.com/PHPThumb/PHPThumb/wiki/Examples) added under `examples/`:
+Seventeen new [examples](https://github.com/PHPThumb/PHPThumb/wiki/Examples) added under `examples/`:
 
 * `auto_orient.php`
 * `flip_horizontal.php` / `flip_vertical.php` / `flip_both.php`
@@ -130,6 +138,7 @@ Sixteen new [examples](https://github.com/PHPThumb/PHPThumb/wiki/Examples) added
 * `gamma.php`
 * `border.php` / `border_thick.php`
 * `rounded_corners.php`
+* `vignette.php`
 * `text_basic.php` / `text_styled.php` / `text_multiline.php` / `text_rotation.php`
 * `advanced_filters.php` / `filter_incantations.php`
 * `quality_preset.php`

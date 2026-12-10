@@ -63,6 +63,7 @@ See [[Backends]] for guidance on which to pick. Plugins auto-dispatch internally
 | ---- | ------------- | ------- |
 | `reflection.php` | Bundled `Reflection` plugin in front of `adaptiveResize()` | Either |
 | `trim.php` | Bundled `Trim` plugin (`TBLR` sides) | Either |
+| `vignette.php` | Bundled `Vignette` plugin — soft darkening toward the edges | Either |
 | `watermark.php` | Bundled `Watermark` plugin, scaled and overlaid | Either |
 
 ### Flipping & Mirroring ✨ (new in 2.5.0)
@@ -359,6 +360,33 @@ The radius is **clamped** to half of the smaller image dimension, so the four co
 | PNG, WebP, AVIF | transparent (default) | The alpha channel carries the rounded shape |
 | JPEG | fill | JPEG has no alpha channel — without a fill, GD shows the raw pixels in the cut-out area and Imagick shows black |
 | GIF | fill on GD, either on Imagick | GD re-quantises a true-colour image back to a palette and drops the transparency; Imagick carries it through |
+
+### `vignette.php`
+
+The `Vignette` plugin darkens the edges of the image with a soft, analytic falloff.
+
+```php
+$thumb = new PHPThumb\GD('photo.jpg', [], [
+    new PHPThumb\Plugins\Vignette(
+        amount: 60,            // 0-100: how dark the corners get
+        radius: 50,            // 0-100: the size of the untouched centre
+        color:  '#000000',     // the colour the edges fade toward
+        shape:  'ellipse'      // 'ellipse' follows the frame, 'circle' does not
+    )
+]);
+
+$thumb->resize(400, 0)->show();
+```
+
+The falloff is evaluated analytically for every pixel and smoothed with a smoothstep curve, so there is no banding and no visible edge where the gradient starts. **Both backends produce exactly the same pixels** — not merely similar ones.
+
+The `radius` is a **percentage of the half-width and half-height of the image**, not a number of pixels, so the same setting gives the same look on every image. `radius: 0` starts the falloff at the centre, `radius: 100` darkens only the four corners.
+
+The plugin is applied when the image is written, so the falloff is calculated from the dimensions of the **output** — the vignette always fits the frame.
+
+> **The alpha channel is never touched**, so a transparent PNG keeps its transparency and can be combined with `roundedCorners()`. Fully transparent pixels are skipped altogether.
+
+See [[Plugins - Vignette]] for the full details.
 
 ### `auto_orient.php`
 

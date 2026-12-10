@@ -30,6 +30,7 @@ Both implement the abstract `\PHPThumb\PHPThumb` base class, so plugin authors a
 | `text()` font warnings                    | Emits `E_USER_WARNING` on bad paths before falling back                                                                  | Silently falls back via fontconfig; no warning                                                                                                         |
 | `text()` with no usable font              | Falls back to the built-in bitmap font                                                                                   | Throws a `RuntimeException`                                                                                                                            |
 | Rounded-corner transparency in GIF output | Lost — GD re-quantises a true-colour image back to a palette                                                             | Preserved                                                                                                                                              |
+| Vignette output                           | Identical to Imagick — both run the same analytic falloff                                                                 | Identical to GD — both run the same analytic falloff                                                                                                  |
 
 ## When to Pick GD
 

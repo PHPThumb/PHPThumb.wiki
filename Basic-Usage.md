@@ -241,6 +241,33 @@ $thumb->resize(800, 0)
 
 See [[GD API#rounded-corners]] and [[Imagick API#rounded-corners]] for the full details, including the per-format behaviour differences.
 
+## Vignetting the Edges
+
+The `Vignette` plugin darkens the edges of the image with a soft, analytic falloff — the classic photographic vignette. It is a plugin, so it is passed to the constructor:
+
+```php
+use PHPThumb\Plugins\Vignette;
+
+$thumb = new \PHPThumb\GD('/path/to/photo.jpg', [], [
+    new Vignette(
+        amount: 60,            // 0-100: how dark the corners get
+        radius: 50,            // 0-100: the size of the untouched centre
+        color:  '#000000'      // the colour the edges fade toward
+    )
+]);
+
+$thumb->resize(800, 0)->show();
+```
+
+Two things are worth knowing:
+
+* The `radius` is a **percentage of the half-width and half-height of the image**, not a number of pixels — so the same setting gives the same look on every image. `radius: 0` starts the falloff at the centre, `radius: 100` darkens only the four corners.
+* The plugin runs when the image is written, so the falloff is calculated from the dimensions of the **output** — the vignette always fits the frame.
+
+The alpha channel is never touched, so a transparent PNG keeps its transparency and can be combined with `roundedCorners()`. Both backends produce exactly the same pixels.
+
+See [[Plugins - Vignette]] for the full details.
+
 ## Output Quality
 
 Every format has its own quality option, and they're applied by both `show()` and `save()`:
