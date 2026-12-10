@@ -14,6 +14,7 @@ This release adds a broad set of new manipulation methods to both `\PHPThumb\GD`
 | `gamma(float $correction)` | ✅ | ✅ | Apply output gamma correction |
 | `sharpen(int $amount = 50)` | ✅ | ✅ | Unsharp-mask style sharpening |
 | `border(int $thickness, array\|string $color = [0, 0, 0])` | ✅ | ✅ | Add a solid-color frame |
+| `roundedCorners(int $radius, array\|string\|null $fill = null)` | ✅ | ✅ | Cut the four corners with an anti-aliased arc — transparent by default, or filled with a solid colour |
 | `text(string $text, string $position = 'bottom-right', array $options = [])` | ✅ | ✅ | Render text with font/color/size/alignment/shadow/stroke/background |
 | `grayscale()` | ✅ | ✅ | Convenience: desaturate |
 | `brightness(int $level)` | ✅ | ✅ | Convenience: brightness adjust |
@@ -121,13 +122,14 @@ Note that `jxlQuality` defaults to `90` rather than `100`: at `100`, ImageMagick
 
 ## New examples
 
-Fifteen new [examples](https://github.com/PHPThumb/PHPThumb/wiki/Examples) added under `examples/`:
+Sixteen new [examples](https://github.com/PHPThumb/PHPThumb/wiki/Examples) added under `examples/`:
 
 * `auto_orient.php`
 * `flip_horizontal.php` / `flip_vertical.php` / `flip_both.php`
 * `sharpen.php`
 * `gamma.php`
 * `border.php` / `border_thick.php`
+* `rounded_corners.php`
 * `text_basic.php` / `text_styled.php` / `text_multiline.php` / `text_rotation.php`
 * `advanced_filters.php` / `filter_incantations.php`
 * `quality_preset.php`

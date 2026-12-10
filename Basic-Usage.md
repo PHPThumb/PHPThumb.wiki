@@ -219,6 +219,28 @@ For full control over the text rendering — fonts, multi-line alignment with `a
 
 For cross-backend parity notes (GD vs Imagick rotation direction, font size conventions, known size differences), see [[Backends]].
 
+## Rounding the Corners
+
+`roundedCorners()` cuts the four corners with an anti-aliased arc. The image dimensions do not change:
+
+```php
+$thumb = new \PHPThumb\GD('/path/to/photo.png');
+$thumb->resize(800, 0)
+      ->roundedCorners(30)                 // transparent corners
+      ->show();
+```
+
+The corners are transparent by default, so use a PNG, WebP or AVIF source. For a JPEG output — which has no alpha channel — pass a fill colour instead:
+
+```php
+$thumb = new \PHPThumb\GD('/path/to/photo.jpg');
+$thumb->resize(800, 0)
+      ->roundedCorners(30, '#FFFFFF')      // opaque white corners
+      ->save('rounded.jpg', 'JPEG');
+```
+
+See [[GD API#rounded-corners]] and [[Imagick API#rounded-corners]] for the full details, including the per-format behaviour differences.
+
 ## Output Quality
 
 Every format has its own quality option, and they're applied by both `show()` and `save()`:

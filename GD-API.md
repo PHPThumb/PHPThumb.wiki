@@ -182,6 +182,33 @@ $thumb->border(4, '#FFFFFF');        // 4px white frame
 $thumb->border(2, [200, 200, 200]);  // 2px light-grey frame
 ```
 
+### Rounded Corners
+
+#### `roundedCorners(int $radius, array|string|null $fill = null): GD`
+Cuts the four corners of the image with an anti-aliased quarter-circle arc of `$radius` pixels. The image dimensions are unchanged.
+
+By default the cut-out area becomes **transparent**. Pass a `$fill` colour to paint the corners instead — the fill is composited *underneath* the image, so the result stays fully opaque.
+
+`$fill` accepts:
+
+- `null` (the default) — transparent corners
+- An `[r, g, b]` array (e.g. `[255, 128, 0]`)
+- A hex string — 3, 6 or 8 digits, with or without a leading `#`, and with an optional `0x` prefix
+
+```php
+$thumb->roundedCorners(30);                  // transparent corners
+$thumb->roundedCorners(30, '#FFFFFF');       // opaque white corners
+$thumb->roundedCorners(30, [200, 200, 200]); // opaque light-grey corners
+```
+
+The arc is anti-aliased analytically: each pixel is sampled at its centre and its signed distance to the arc is turned into a coverage value, so the edge fades smoothly instead of stair-stepping. The two backends agree to within one 8-bit alpha step.
+
+The radius is **clamped** to half of the smaller image dimension, so the four corner blocks can never overlap. A radius of `0` is a no-op. Throws `\InvalidArgumentException` for a negative radius or a malformed colour.
+
+> **Backend difference — GIF output.** The rounded corners survive GD's PNG, WebP and AVIF output, but **not** its GIF output: GD re-quantises a true-colour image back to a palette and drops the transparency, so the corners come back opaque. Use the fill mode if you need rounded corners in a GIF — the fill colour survives the re-quantisation even though the transparency does not.
+
+> **Backend difference — JPEG output.** JPEG has no alpha channel. Without a fill, GD shows the raw pixels in the cut-out area; with a fill, the corners are painted and stay visible.
+
 ### Text Overlay
 
 #### `text(string $text, string $position = 'bottom-right', array $options = []): GD`

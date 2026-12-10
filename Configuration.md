@@ -54,6 +54,8 @@ Only the keys you provide are overridden — everything else keeps its default. 
 
 If you write code that needs to run against both backends, stick to the options marked ✅ — the others will be silently ignored on the backend that doesn't honor them.
 
+> **`roundedCorners()` always preserves alpha on GD.** The `preserveAlpha` option governs the *resize* path; `roundedCorners()` enables alpha output unconditionally, because the transparent corners are the whole point of the call. Setting `preserveAlpha` to `false` does not turn them opaque.
+
 > **`qualityPreset` is a shortcut, not a stored option.** It is consumed by `setOptions()` and expanded into the individual per-format quality options. It does not appear in `getOptions()` output. Because the preset is expanded *before* your own options, an explicit per-format value always wins over the preset:
 >
 > ```php

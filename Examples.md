@@ -81,6 +81,7 @@ See [[Backends]] for guidance on which to pick. Plugins auto-dispatch internally
 | `gamma.php` | Brighten with gamma correction (midtones, no clipped highlights) | Either |
 | `border.php` | Add a solid-color frame around an image | Either |
 | `border_thick.php` | Polaroid-style thick white border around a square crop | Either |
+| `rounded_corners.php` | Cut the four corners with an anti-aliased arc — transparent, or filled | Either |
 | `auto_orient.php` | Auto-orient a phone photo based on its EXIF tag | Either |
 | `advanced_filters.php` | Chain several filter wrappers (grayscale + contrast + blur) | Either |
 | `filter_incantations.php` | Each filter wrapper demonstrated in isolation | Either |
@@ -336,6 +337,28 @@ $thumb->border(12, [255, 0, 0]);  // RGB array
 ```
 
 > **Backend difference — PNG transparency.** GD preserves the alpha channel of a PNG source, so transparent regions stay transparent inside the frame. Imagick composites onto an **opaque** canvas, so those regions take the border colour instead. Use a JPEG source if you want identical output on both backends.
+
+### `rounded_corners.php`
+
+`roundedCorners()` cuts the four corners with an anti-aliased quarter-circle arc. The image dimensions do not change — unlike `border()`, which grows the canvas.
+
+```php
+$thumb->roundedCorners(30);                  // transparent corners
+$thumb->roundedCorners(30, '#FFFFFF');       // opaque white corners
+$thumb->roundedCorners(30, [200, 200, 200]); // opaque light-grey corners
+```
+
+The arc is anti-aliased analytically, so the edge fades smoothly instead of stair-stepping, and the two backends agree to within one 8-bit alpha step.
+
+The radius is **clamped** to half of the smaller image dimension, so the four corner blocks can never overlap — `roundedCorners(9999)` is a valid call, not an error.
+
+**Which mode to use depends on the output format:**
+
+| Output | Mode | Why |
+| ------ | ---- | --- |
+| PNG, WebP, AVIF | transparent (default) | The alpha channel carries the rounded shape |
+| JPEG | fill | JPEG has no alpha channel — without a fill, GD shows the raw pixels in the cut-out area and Imagick shows black |
+| GIF | fill on GD, either on Imagick | GD re-quantises a true-colour image back to a palette and drops the transparency; Imagick carries it through |
 
 ### `auto_orient.php`
 
